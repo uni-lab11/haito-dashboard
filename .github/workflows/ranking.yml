@@ -11,6 +11,7 @@ permissions:
 concurrency: ranking
 jobs:
   aggregate:
+    if: github.repository_owner == 'uni-lab11'   # 試し用のコピーでは動かさない
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
