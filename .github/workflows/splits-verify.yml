@@ -11,6 +11,7 @@ permissions:
   contents: read
 jobs:
   verify:
+    if: github.repository_owner == 'uni-lab11'   # 試し用のコピーでは動かさない
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
