@@ -3,8 +3,8 @@
 HAITO(`haito-dashboard`)と高配当株チェックシート(`ir-check`)の2つのアプリを、同じ人が作っている。
 両方とも GitHub Pages のページで、iPhoneのホーム画面アプリとMacで使う。会話は日本語で、です・ます調。
 
-- HAITO: https://82706991hiroto-ship-it.github.io/haito-dashboard/ (このリポジトリ。`index.html` ひとつにほぼ全部入っている)
-- チェックシート: https://82706991hiroto-ship-it.github.io/ir-check/ (リポジトリ `ir-check`。同じフォルダに置く)
+- HAITO: https://uni-lab11.github.io/haito-dashboard/ (リポジトリ `uni-lab11/haito-dashboard`。このリポジトリ。`index.html` ひとつにほぼ全部入っている)
+- チェックシート: https://uni-lab11.github.io/ir-check/ (リポジトリ `uni-lab11/ir-check`。同じフォルダに置く)
 
 ## 作業のやり方(守ること)
 
@@ -12,14 +12,14 @@ HAITO(`haito-dashboard`)と高配当株チェックシート(`ir-check`)の2つ�
    今のモデルと同じならそのまま作業する。**違うときは、伝えるだけで作業を始めず止まる**(切り替える時間を作るため)。「このまま」と言われたら進める。
 2. 使用量を抑える: 依頼はまとめて受ける。聞き返しは、決める必要があることだけにして、おすすめを添える。画像は必要なときだけ読む。
 3. 公開は両リポジトリの `main` に直接プッシュ(PRは頼まれたときだけ)。コミットは
-   `git -c user.name=82706991hiroto-ship-it -c user.email=82706991hiroto@gmail.com commit`。末尾の署名行は、セッションが指定したもの(Co-Authored-By と Claude-Session)をそのまま付ける。
+   `git -c user.name=uni-lab11 -c user.email=82706991hiroto@gmail.com commit`。末尾の署名行は、セッションが指定したもの(Co-Authored-By と Claude-Session)をそのまま付ける。
    プッシュは `git pull -q --rebase origin main && git push -q origin main`(毎月の自動更新が先に入っていることがある)。
    終了時に未コミットの変更が残っていると止められる(stop hook)ので、必ずコミットまで済ませる。
 4. **コミット前に HAITO の点検を通す**: `NODE_PATH=$(npm root -g) node tests/app_test.js`(ローカルで `cd /home/user && python3 -m http.server 8765` を出しておく。2つのリポジトリは同じ親フォルダに置く)。
    ir-check のデータを変えたら `python3 tools/check_data.py --haito ../haito-dashboard/index.html`(正解値 `tests/golden.json` と照合)。
 5. 画面の確認は Playwright(Chromium は入っている。`playwright install` はしない)。スマホ幅(390px)とデスクトップで見る。作業用の一時ファイルはスクラッチパッドに置く。
 6. プロセス: `pkill -f` や、自分のコマンド行に出てくる語での `pgrep -f` は使わない(自分を待って止まる)。待つときはPID、または背景タスクで。
-7. 公開サイト(github.io)は、環境のネットワーク設定で `82706991hiroto-ship-it.github.io` を許可済みなので見られる(Playwrightで確認できる)。
+7. 公開サイト(github.io)は、環境のネットワーク設定で許可されていれば見られる(Playwrightで確認できる)。名前を変えたあとの `uni-lab11.github.io` は 2026-12 時点で未許可(見られない)。見る必要があれば環境の許可先に足してもらう。
    会社のIRサイト・JPX・TDnet は見られない(JPXは利用規約で自動収集・二次利用が制限されているので、自動取得もしない)。
 
 ## 情報源と禁止事項
