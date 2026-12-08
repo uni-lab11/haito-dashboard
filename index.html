@@ -1504,6 +1504,7 @@
       <button class="btn" id="rolloverBtn">今期の配当を前年配当に移す</button>
       <button class="btn" id="exportBtn">JSONエクスポート</button>
       <button class="btn" id="importBtn">JSONインポート</button>
+      <button class="btn" id="importPasteBtn" title="古いURLの取り出し用ページなどでコピーした控えを貼り付けて戻す">控えを貼り付けて戻す</button>
       <button class="btn" id="clearBtn">データを消去</button>
       <input type="file" id="importFile" accept="application/json" style="display:none">
     </div>
@@ -7251,26 +7252,41 @@
     if (!file) return;
     var reader = new FileReader();
     reader.onload = function () {
-      try {
-        var parsed = JSON.parse(reader.result);
-        if (!parsed || !Array.isArray(parsed.holdings)) throw new Error("invalid");
-        var restored = 0;
-        CHECK_KEYS.forEach(function (k) {
-          var v = parsed[CHECK_EXPORT[k]];
-          delete parsed[CHECK_EXPORT[k]];
-          if (v && typeof v === "object") { try { localStorage.setItem(k, JSON.stringify(v)); restored++; } catch (e2) {} }
-        });
-        state = loadStateFromObject(parsed);
-        save(); renderAll();
-        showToast("読み込みました: 保有 " + state.holdings.length + "銘柄" + (restored ? "とチェックシートの採点・保存した評価" : ""));
-      } catch (err) {
-        alert("読み込みに失敗しました。正しいJSONファイルか確認してください。");
-      }
+      if (!restoreBackup(reader.result)) alert("読み込みに失敗しました。正しいJSONファイルか確認してください。");
     };
     reader.readAsText(file);
     e.target.value = "";
   });
 
+  // 控え(JSON)の中身から戻す。ファイルからでも、貼り付けた文字からでも同じ
+  function restoreBackup(text) {
+    try {
+      var parsed = JSON.parse(String(text || "").trim());
+      if (!parsed || !Array.isArray(parsed.holdings)) return false;
+      var restored = 0;
+      CHECK_KEYS.forEach(function (k) {
+        var v = parsed[CHECK_EXPORT[k]];
+        delete parsed[CHECK_EXPORT[k]];
+        if (v && typeof v === "object") { try { localStorage.setItem(k, JSON.stringify(v)); restored++; } catch (e2) {} }
+      });
+      // 取り出し用ページの控えには、株式分割の登録も入る
+      if (parsed.splitsLocal && typeof parsed.splitsLocal === "object") { try { localStorage.setItem("haitoSplitsV1", JSON.stringify(parsed.splitsLocal)); } catch (e3) {} }
+      delete parsed.splitsLocal;
+      state = loadStateFromObject(parsed);
+      save(); renderAll();
+      showToast("戻しました: 保有 " + state.holdings.length + "銘柄・買い増し候補 " + (state.watch || []).length + "銘柄" + (restored ? "とチェックシートの採点・保存した評価" : ""));
+      return true;
+    } catch (err) { return false; }
+  }
+  document.getElementById("importPasteBtn").addEventListener("click", function () {
+    var go = function (t) {
+      if (!t || t.length < 20) { alert("控えがコピーされていません。取り出し用ページの「コピーする」を押してから、もう一度押してください。"); return; }
+      if (state.holdings.length && !confirm("今入っているデータを、貼り付けた控えで置き換えます。よろしいですか?")) return;
+      if (!restoreBackup(t)) alert("戻せませんでした。コピーした内容がHAITOの控えか確かめてください。");
+    };
+    if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(go, function () { go(prompt("控えを貼り付けてください")); });
+    else go(prompt("控えを貼り付けてください"));
+  });
   function loadStateFromObject(parsed) {
     var defaults = {
       holdings: [], sectorClass: {},

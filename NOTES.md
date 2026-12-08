@@ -164,3 +164,4 @@ HAITO(`haito-dashboard`)と高配当株チェックシート(`ir-check`)の2つ�
 - ホームの数字に「総資産(評価額)」(totalAssets): 株価のある銘柄は株数×株価、無い銘柄は取得額で足す。含み損益は株価のある銘柄だけで(金額と%)、株価の無い銘柄があればその数を添える。横いっぱいの枠(stat-wide)。
 - 年間の配当の画像に「総資産(評価額)を載せる」の選択(reportAssets、既定は載せない)。載せると数字が4列(銘柄・総資産「○万円」・利回り・月の目標)になる。金額を隠すときは総資産の代わりに含み損益の%。数え方はホームの総資産と同じ(株価の無い銘柄は取得額)。
 - GitHub のユーザー名を 82706991hiroto-ship-it → uni-lab11 に変えた(2026-12)。公開URLは https://uni-lab11.github.io/haito-dashboard/ ・ /ir-check/。古いURLは404で転送されない。ブラウザの保存(localStorage)はサイトごとなので、古いURLで入れたデータは新しいURLには出ない(同期コード・JSONの控えで戻す)。og:url・og:image・REPORT_URL・ワークフローの相手リポジトリ・同期の手順書を新しい名前に。
+- 引っ越し前のデータの取り出し: docs/rescue/index.html(古いアドレス 82706991hiroto-ship-it.github.io/haito-dashboard/ に置く取り出し用ページ。その端末の localStorage から HAITO の控えと同じ形の JSON を作り、コピー・ファイル保存、同期コードがあれば表示)。docs/rescue/ir-check/index.html は古いチェックシートのアドレス用の案内。HAITO には「控えを貼り付けて戻す」(importPasteBtn、restoreBackup。ファイルの JSONインポートと同じ処理、haitoSplitsV1 も戻す)。
