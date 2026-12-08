@@ -16,7 +16,7 @@ jobs:
           path: haito-dashboard
       - uses: actions/checkout@v4
         with:
-          repository: 82706991hiroto-ship-it/ir-check
+          repository: uni-lab11/ir-check
           path: ir-check
       - uses: actions/setup-node@v4
         with:
