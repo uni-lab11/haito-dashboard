@@ -5631,7 +5631,17 @@
     }
     var head = document.createElement("li");
     head.className = "watch-row watch-head";
-    head.innerHTML = '<span>銘柄</span><span>今の利回り</span><span>目標の株価</span><span>あと</span>';
+    // 優待込みで並べるときは、利回りの列を総合利回り(配当+優待)にする
+    var showTotal = watchSortMode === "total" || watchSortMode === "perk";
+    head.innerHTML = '<span>銘柄</span><span>' + (showTotal ? "総合利回り" : "今の利回り") + '</span><span>目標の株価</span><span>あと</span>';
+    // 総合利回りの列: 大きく総合利回り、小さく配当だけの利回り(優待の金額が分からない・優待なしはそう書く)
+    function totalCell(v) {
+      var pi = PERK_INFO[String(v.w.code).toUpperCase()];
+      var big = v.totalYield !== null ? fmtPct(v.totalYield, 2) : v.yieldNow !== null ? fmtPct(v.yieldNow, 2) : "—";
+      var small = v.totalYield !== null ? "配当 " + fmtPct(v.yieldNow, 2)
+        : pi === 0 ? "優待なし" : pi ? "優待額不明" : v.yieldNow !== null ? "配当のみ" : "";
+      return '<span class="wr-num">' + big + '<small>' + small + '</small></span>';
+    }
     list.appendChild(head);
     items.forEach(function (v) {
       var card = document.createElement("li");
@@ -5645,7 +5655,6 @@
       var cut = !heldOf(v.w.code).length && forecastCut(v.w.code, v.fcast);
       var stk = dividendStreak(v.w.code);
       var ods = comparableDivs(v.w.code), g5 = cagr(ods, 5), gN = g5 !== null ? 5 : 3, gv = g5 !== null ? g5 : cagr(ods, 3);
-      var perkNote = v.totalYield !== null ? "優待込み" + fmtPct(v.totalYield, 2) : "";
       var growthNote = gv !== null ? "増配率" + (gv >= 0 ? "+" : "−") + Math.abs(gv * 100).toFixed(1) + "%" : "";
       var streakNote = stk ? (stk.up > 0 ? stk.label : stk.kind === "down" ? "直近で減配" : stk.kind === "flat" ? "据え置き" : "") : "";
       // 配当方針(有報の配当政策): 累進配当・DOE。前の期にあって消えたものは注意として出す
@@ -5654,7 +5663,6 @@
         (gone ? '<em class="wr-pol is-gone">' + escapeHtml(gone.t.join("・").replace("累進配当", "累進")) + 'の記載が消えた</em>' : "");
       // 2行目は大事なものだけ: 方針の札・連続増配・保有中。並べ方に合わせた値を1つだけ足す(詳しくは開いたときに)
       var sortNote = watchSortMode === "sector" ? v.sector + (v.secPct !== null ? " " + (v.secPct > 0 ? fmtPct(v.secPct) : "未保有") : "")
-        : (watchSortMode === "perk" || watchSortMode === "total") ? perkNote
         : watchSortMode === "growth" ? growthNote
         : watchSortMode === "drop" && priceChangeOf(v.w) !== null ? "前回比 " + signedPct(priceChangeOf(v.w)) : "";
       // 2行目の連続増配は短く(「・○期減配なし」は開いたときに)
@@ -5662,7 +5670,8 @@
       var gapTxt = v.gapPct === null ? (v.price > 0 ? "—" : "株価なし") : v.gapPct >= 0 ? "到達" : "−" + fmtPct(-v.gapPct);
       row.innerHTML = '<span class="wr-name"><b>' + escapeHtml((cut ? "⚠ " : "") + v.w.code + " " + v.name) + '</b>' +
         '<small class="wr-line2">' + polHtml + escapeHtml(line2.join(" ・ ")) + '</small></span>' +
-        '<span class="wr-num">' + (v.yieldNow !== null ? fmtPct(v.yieldNow, 2) : "—") + '<small>目標 ' + (v.w.targetYield != null ? v.w.targetYield + "%" : "—") + '</small></span>' +
+        (showTotal ? totalCell(v) :
+        '<span class="wr-num">' + (v.yieldNow !== null ? fmtPct(v.yieldNow, 2) : "—") + '<small>目標 ' + (v.w.targetYield != null ? v.w.targetYield + "%" : "—") + '</small></span>') +
         '<span class="wr-num">' + (v.targetPrice ? fmtYen(v.targetPrice) : "—") + '<small>' + (v.price > 0 ? "今 " + fmtYen(v.price) : "") + '</small></span>' +
         '<span class="wr-gap' + (v.gapPct !== null && v.gapPct >= 0 ? " is-hit" : "") + '">' + gapTxt + '</span>';
       row.addEventListener("click", function () {
