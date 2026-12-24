@@ -1531,6 +1531,11 @@
       <p class="hint">最新の有価証券報告書で、累進配当・DOEの記載が変わった銘柄です(毎週の自動更新で見つけます)。記載が見つからないだけのこともあるので、会社の発表で確かめてください。</p>
       <ul class="missing-list" id="polList"></ul>
     </div>
+    <div class="missing-box review-box pol-box" id="slowBox" hidden>
+      <h3>増配の勢いのお知らせ</h3>
+      <p class="hint">有価証券報告書の1株配当で、以前は続けて年4%以上増やしていたのに、直近3期の増え方がその半分未満(年5%未満)になった銘柄です(記念配当・決算期の変更を除いた普通配当。直近3期に減配がある銘柄は分析タブの減配リスクの点検で見ます)。増配が止まったわけではありませんが、利益が伸びているかを確かめてください。</p>
+      <ul class="missing-list" id="slowList"></ul>
+    </div>
     <div class="missing-box review-box" id="reviewBox" hidden>
       <h3>配当予想を見直す時期の銘柄</h3>
       <p class="hint" id="reviewHint"></p>
@@ -2621,6 +2626,8 @@
     } else {
       html += '<p class="calendar-note">目立った兆しのある銘柄はありません。</p>';
     }
+    var slow = rows.map(function (x) { return { x: x, g: growthSlowdown(x.h.code) }; }).filter(function (y) { return y.g; });
+    if (slow.length) html += '<p class="risk-chk">📉 増配の勢いが落ちてきた: ' + slow.map(function (y) { return escapeHtml(shortStockName(y.x.h.name || y.x.h.code) + "(直近3期 年" + (y.g.recent >= 0 ? "+" : "−") + Math.abs(y.g.recent * 100).toFixed(1) + "%・その前 年+" + (y.g.earlier * 100).toFixed(1) + "%)"); }).join("、") + '</p>';
     if (chk.length) html += '<p class="risk-chk">ⓘ 数字を要確認: ' + chk.map(function (x) { return escapeHtml(shortStockName(x.h.name || x.h.code) + "(" + x.r.check.join(" / ") + ")"); }).join("、") + '</p>';
     html += '<details class="risk-how"><summary>判定のしかた</summary><p>有価証券報告書の数字で、兆しごとに点を付けています。4点以上は「減配リスク高」、2〜3点は「要注意」。</p><ul>' +
       '<li>会社予想が減配 4点(予想配当を取り込んだ銘柄)</li><li>配当が利益を上回る 3点 ・ 配当性向80%超 2点(60〜80%は高配当株では普通なので数えない)</li>' +
@@ -7072,8 +7079,70 @@
       list.appendChild(li);
     });
   }
+  // 増配率の鈍り: 普通配当(記念配当・12か月でない期を除く、新しい順)で、その前の5期(なければ3期)の増配率が年4%以上あったのに、
+  // 直近3期の増配率がその半分未満になった銘柄。直近3期に減配(3%超)があれば減配リスクの点検に任せて出さない。
+  // key は最新の期が変わると変わる(新しい有報が入ったら、確認済みでももう一度出す)
+  function growthSlowdown(code) {
+    code = String(code || "").trim().toUpperCase();
+    var s = comparableDivs(code);
+    if (!s || s.length < 7) return null;
+    for (var k = 0; k < 3; k++) if (s[k] < s[k + 1] * 0.97) return null;
+    var en = s.length >= 9 ? 5 : 3;
+    if (!(s[3] > 0) || !(s[3 + en] > 0)) return null;
+    var earlier = Math.pow(s[3] / s[3 + en], 1 / en) - 1, recent = cagr(s, 3);
+    // その前の期間に増配した期が半分を超え、直近3期の直前の期も増配していたこと(昔に1回だけ上げて据え置きが続く会社は出さない)
+    var up = 0;
+    for (var j = 3; j < 3 + en; j++) if (s[j] > s[j + 1] * 1.005) up++;
+    if (!(up * 2 > en) || !(s[3] > s[4] * 1.005)) return null;
+    // 直近3期の増配率がその前の半分未満、かつ年5%未満(13%に落ちた、のような十分な増配は出さない)
+    if (recent === null || !(earlier >= 0.04) || !(recent < earlier * 0.5) || !(recent < 0.05)) return null;
+    var yearly = [0, 1, 2].map(function (i) { return s[i + 1] > 0 ? s[i] / s[i + 1] - 1 : 0; }).reverse();  // 古い→新しい
+    return { code: code, earlier: earlier, recent: recent, en: en, yearly: yearly, key: code + "|" + s.length + "|" + s[0] };
+  }
+  function slowText(g) {
+    function pc(x) { return (x >= 0 ? "+" : "−") + Math.abs(x * 100).toFixed(1) + "%"; }
+    return "その前の" + g.en + "期は年" + pc(g.earlier) + " → 直近3期は年" + pc(g.recent) + "(1期ずつ " + g.yearly.map(pc).join(" → ") + ")";
+  }
+  var slowToasted = false;
+  function renderSlowNotice() {
+    var box = document.getElementById("slowBox"), list = document.getElementById("slowList");
+    if (!box || !list) return;
+    var ack = state.slowAck || {}, seen = {}, rows = [];
+    state.holdings.concat(state.watch || []).forEach(function (h) {
+      var code = String(h.code || "").trim().toUpperCase();
+      if (seen[code] || isUS(h) || isFund(h) || h.excluded || !/^[1-9][0-9A-Z]{3}$/.test(code)) return;
+      seen[code] = true;
+      var g = growthSlowdown(code);
+      if (!g || ack[g.key]) return;
+      var info = CODE_INFO_MAP[code];
+      rows.push({ g: g, name: h.name || (info ? String(info[0]).normalize("NFKC") : code), held: !!heldOf(code).length });
+    });
+    rows.sort(function (a, b) { return (b.held - a.held) || (a.g.recent - a.g.earlier) - (b.g.recent - b.g.earlier); });
+    box.hidden = !rows.length || state.isSample;
+    list.innerHTML = "";
+    if (rows.length && !state.isSample && !slowToasted) {
+      slowToasted = true;
+      showToast("増配の勢いが落ちてきた銘柄: " + rows.slice(0, 2).map(function (x) { return shortStockName(x.name); }).join("、") + (rows.length > 2 ? " ほか" + (rows.length - 2) + "銘柄" : "") + "(保有銘柄のタブ)");
+    }
+    rows.forEach(function (x) {
+      var li = document.createElement("li");
+      li.innerHTML = '<span class="mname"></span><span class="mlack"></span>';
+      li.querySelector(".mname").textContent = shortStockName(x.name) + "(" + x.g.code + ")" + (x.held ? "" : " ・ 買い増し候補");
+      var rec = finRec(x.g.code), pol = rec && rec.pol || [];
+      li.querySelector(".mlack").textContent = "増配率が鈍っています: " + slowText(x.g) + (pol.length ? "。" + pol.join("・") + "の方針あり" : "");
+      var ok = document.createElement("button");
+      ok.type = "button"; ok.className = "mok"; ok.textContent = "確認した";
+      ok.addEventListener("click", function () {
+        state.slowAck = state.slowAck || {}; state.slowAck[x.g.key] = todayIso();
+        save(); renderSlowNotice();
+      });
+      li.appendChild(ok);
+      list.appendChild(li);
+    });
+  }
   function renderMissingList() {
     renderPolicyNotice();
+    renderSlowNotice();
     renderReviewList();
     var box = document.getElementById("missingBox");
     var list = document.getElementById("missingList");
