@@ -11,15 +11,22 @@ HAITO(`haito-dashboard`)と高配当株チェックシート(`ir-check`)の2つ�
 1. **作業の前に、推奨モデルを1行で言う。** 設計・原因が分からない不具合・何を残すかの判断は Opus 向き、決まった内容の実装・修正・調整は Sonnet 向き。
    今のモデルと同じならそのまま作業する。**違うときは、伝えるだけで作業を始めず止まる**(切り替える時間を作るため)。「このまま」と言われたら進める。
 2. 使用量を抑える: 依頼はまとめて受ける。聞き返しは、決める必要があることだけにして、おすすめを添える。画像は必要なときだけ読む。
-3. 公開は両リポジトリの `main` に直接プッシュ(PRは頼まれたときだけ)。コミットは
-   `git -c user.name=uni-lab11 -c user.email=82706991hiroto@gmail.com commit`。末尾の署名行は、セッションが指定したもの(Co-Authored-By と Claude-Session)をそのまま付ける。
-   プッシュは `git pull -q --rebase origin main && git push -q origin main`(毎月の自動更新が先に入っていることがある)。
+3. **変更はまず試し用サイトへ、本番は「本番に反映して」と言われてから**(2026-12、みんなに公開するので)。
+   - 試し用: 両リポジトリの `staging` ブランチにプッシュする。試し用サイト https://uni-lab11-test.github.io/haito-dashboard/ ・ /ir-check/ は、
+     組織 uni-lab11-test の同名リポジトリ(中身は `.github/workflows/staging-site.yml` だけ。写しは docs/staging/staging-site.yml)が
+     10分ごとに uni-lab11 の `staging` を取ってきて Pages(Source: GitHub Actions)に出す。急ぐときは利用者に Actions の Run workflow を押してもらう。
+     出た版は `staging-sha.txt` で分かる。このセッションからは uni-lab11-test のリポジトリには書けない(同じ名前のリポジトリは同じセッションに置けない)。
+   - 試し用サイトでは sync-config.js が同期・ランキングを止め(接続先が本番と同じため)、上に「試し用のサイトです」の帯、noindex。
+   - 作業の始めに `git checkout staging && git merge origin/main`(毎週の自動更新は main に直接入るので、staging に取り込む)。
+   - 「本番に反映して」で `git checkout main && git pull -q origin main && git merge staging && git push -q origin main`(HAITO は claude/funny-sagan-b0onfo にも)。
+   - 毎週の自動のデータ更新(ワークフロー)は今までどおり main に直接入る。PRは頼まれたときだけ。
+   コミットは `git -c user.name=uni-lab11 -c user.email=82706991hiroto@gmail.com commit`。末尾の署名行は、セッションが指定したもの(Co-Authored-By と Claude-Session)をそのまま付ける。
    終了時に未コミットの変更が残っていると止められる(stop hook)ので、必ずコミットまで済ませる。
 4. **コミット前に HAITO の点検を通す**: `NODE_PATH=$(npm root -g) node tests/app_test.js`(ローカルで `cd /home/user && python3 -m http.server 8765` を出しておく。2つのリポジトリは同じ親フォルダに置く)。
    ir-check のデータを変えたら `python3 tools/check_data.py --haito ../haito-dashboard/index.html`(正解値 `tests/golden.json` と照合)。
 5. 画面の確認は Playwright(Chromium は入っている。`playwright install` はしない)。スマホ幅(390px)とデスクトップで見る。作業用の一時ファイルはスクラッチパッドに置く。
 6. プロセス: `pkill -f` や、自分のコマンド行に出てくる語での `pgrep -f` は使わない(自分を待って止まる)。待つときはPID、または背景タスクで。
-7. 公開サイト(github.io)は、環境のネットワーク設定で許可されていれば見られる(Playwrightで確認できる)。名前を変えたあとの `uni-lab11.github.io` は 2026-12 時点で未許可(見られない)。見る必要があれば環境の許可先に足してもらう。
+7. 公開サイト(github.io)は、環境のネットワーク設定で許可されていれば見られる(Playwrightで確認できる)。試し用の `uni-lab11-test.github.io` は許可済み、本番の `uni-lab11.github.io` は 2026-12 時点で未許可。
    会社のIRサイト・JPX・TDnet は見られない(JPXは利用規約で自動収集・二次利用が制限されているので、自動取得もしない)。
 
 ## 情報源と禁止事項
@@ -165,3 +172,4 @@ HAITO(`haito-dashboard`)と高配当株チェックシート(`ir-check`)の2つ�
 - 年間の配当の画像に「総資産(評価額)を載せる」の選択(reportAssets、既定は載せない)。載せると数字が4列(銘柄・総資産「○万円」・利回り・月の目標)になる。金額を隠すときは総資産の代わりに含み損益の%。数え方はホームの総資産と同じ(株価の無い銘柄は取得額)。
 - GitHub のユーザー名を 82706991hiroto-ship-it → uni-lab11 に変えた(2026-12)。公開URLは https://uni-lab11.github.io/haito-dashboard/ ・ /ir-check/。古いURLは404で転送されない。ブラウザの保存(localStorage)はサイトごとなので、古いURLで入れたデータは新しいURLには出ない(同期コード・JSONの控えで戻す)。og:url・og:image・REPORT_URL・ワークフローの相手リポジトリ・同期の手順書を新しい名前に。
 - 引っ越し前のデータの取り出し: docs/rescue/index.html(古いアドレス 82706991hiroto-ship-it.github.io/haito-dashboard/ に置く取り出し用ページ。その端末の localStorage から HAITO の控えと同じ形の JSON を作り、コピー・ファイル保存、同期コードがあれば表示)。docs/rescue/ir-check/index.html は古いチェックシートのアドレス用の案内。HAITO には「控えを貼り付けて戻す」(importPasteBtn、restoreBackup。ファイルの JSONインポートと同じ処理、haitoSplitsV1 も戻す)。
+- 試し用サイトを作った(2026-12): 組織 uni-lab11-test(無料・公開リポジトリ haito-dashboard / ir-check)。仕組みは「作業のやり方」の3。sync-config.js の試し用の判定は、本番(uni-lab11.github.io)以外の github.io。
