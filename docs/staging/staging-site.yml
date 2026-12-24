@@ -1,0 +1,37 @@
+name: 試し用サイトの更新
+# 本番リポジトリ(uni-lab11/同じ名前)の staging ブランチを取ってきて、このリポジトリの Pages に出す。
+# 10分ごとに見て、変わっていたときだけ出し直す。すぐ出したいときは Actions の「Run workflow」。
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    steps:
+      - name: 本番リポジトリの staging ブランチを取ってくる
+        id: src
+        run: |
+          repo="${{ github.event.repository.name }}"
+          git clone -q --depth 1 -b staging "https://github.com/uni-lab11/${repo}.git" site
+          sha=$(git -C site rev-parse HEAD)
+          live=$(curl -fsS "https://${{ github.repository_owner }}.github.io/${repo}/staging-sha.txt" || true)
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          if [ "$sha" = "$live" ] && [ "${{ github.event_name }}" != "workflow_dispatch" ]; then echo "skip=1" >> "$GITHUB_OUTPUT"; fi
+          rm -rf site/.git site/.github
+          echo "$sha" > site/staging-sha.txt
+      - if: steps.src.outputs.skip != '1'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - if: steps.src.outputs.skip != '1'
+        uses: actions/deploy-pages@v4
