@@ -256,6 +256,17 @@
   .risk-how li::before { content: "・"; position: absolute; left: 0; }
   .detail-risk small { color: var(--muted); }
   .risk-line.chk { color: var(--text-2); font-weight: 400; }
+  .trend-list { list-style: none; margin: 0 0 8px; padding: 0; }
+  .trend-list li { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .trend-list li:last-child { border-bottom: none; }
+  .trend-list .tn { font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .trend-list .tn small { font-weight: 400; color: var(--muted); }
+  .trend-list .tv { grid-column: 1 / -1; color: var(--text-2); font-size: 12px; line-height: 1.6; }
+  .trend-badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 999px; white-space: nowrap; background: var(--field); color: var(--text-2); }
+  .trend-badge.up { background: var(--good-soft); color: var(--good); }
+  .trend-badge.slow { background: var(--warn-soft); color: var(--warn); }
+  .trend-badge.cut { background: var(--crit-soft); color: var(--crit); }
+  .trend-opt { font-size: 12px; color: var(--text-2); display: inline-flex; align-items: center; gap: 6px; margin: 0 0 6px; }
   .risk-chk { font-size: 12px; color: var(--text-2); background: var(--field); border-radius: 8px; padding: 7px 10px; margin: 6px 0; }
   .risk-sum { font-size: 13px; line-height: 1.7; color: var(--text-2); margin: 0 0 8px; }
   .risk-sum b.is-down { color: var(--crit); }
@@ -1874,6 +1885,11 @@
     <h2>減配リスクの点検 <span class="hint">有価証券報告書の数字から自動で</span></h2>
     <div id="riskBody"></div>
   </section>
+  <section class="panel" id="trendPanel" data-view="analysis">
+    <h2>増配の勢い <span class="hint">有価証券報告書の1株配当から</span></h2>
+    <label class="trend-opt"><input type="checkbox" id="trendWatch"> 買い増し候補も見る</label>
+    <div id="trendBody"></div>
+  </section>
   <section id="dashboardSection"></section>
 
   <div class="install-card is-quiet" id="installTip" data-view="home" hidden></div>
@@ -2637,6 +2653,7 @@
       '<li>差し引き: 累進配当の方針 −1 ・ DOEの方針 −1 ・ 自己資本比率60%以上 −1 ・ 10期減配なし −1</li></ul></details>';
     body.innerHTML = html;
   }
+  document.getElementById("trendWatch").addEventListener("change", renderTrendPanel);
   document.getElementById("riskBody").addEventListener("click", function (e) {
     var li = e.target.closest("li[data-hid]");
     if (li) openDetailDialog(state.holdings.filter(function (h) { return h.id === li.dataset.hid; })[0]);
@@ -3166,6 +3183,7 @@
 
   function renderDecisionPanels() {
     renderRiskPanel();
+    renderTrendPanel();
     renderNextBuy();
     renderReview();
     renderSeasonPanel();
@@ -7098,6 +7116,69 @@
     if (recent === null || !(earlier >= 0.04) || !(recent < earlier * 0.5) || !(recent < 0.05)) return null;
     var yearly = [0, 1, 2].map(function (i) { return s[i + 1] > 0 ? s[i] / s[i + 1] - 1 : 0; }).reverse();  // 古い→新しい
     return { code: code, earlier: earlier, recent: recent, en: en, yearly: yearly, key: code + "|" + s.length + "|" + s[0] };
+  }
+  // 増配の勢い: 直近3期の増配率(年率)と、その前の期間(5期、なければ3期)の増配率を比べて、加速・鈍化などに分ける。
+  // 鈍化は growthSlowdown と同じ基準(お知らせと同じ銘柄)。それより弱い落ち方は「やや鈍化」
+  function growthTrend(code) {
+    code = String(code || "").trim().toUpperCase();
+    var s = comparableDivs(code);
+    if (!s || s.length < 4 || !(s[0] > 0)) return null;
+    var yearly = [];
+    for (var i = Math.min(5, s.length - 1) - 1; i >= 0; i--) yearly.push(s[i + 1] > 0 ? s[i] / s[i + 1] - 1 : null);  // 古い→新しい
+    var recent = cagr(s, 3), en = Math.min(5, s.length - 4), earlier = null;
+    if (en >= 3 && s[3] > 0 && s[3 + en] > 0) earlier = Math.pow(s[3] / s[3 + en], 1 / en) - 1;
+    var cut = false;
+    for (var k = 0; k < 3; k++) if (s[k] < s[k + 1] * 0.97) cut = true;
+    var kind, d = earlier === null || recent === null ? null : recent - earlier;
+    if (cut) kind = "cut";
+    else if (growthSlowdown(code)) kind = "slow";
+    else if (recent === null) kind = "none";
+    else if (earlier === null) kind = "short";
+    else if (d >= 0.03 && recent >= 0.04) kind = "up";
+    else if (recent < 0.005 && earlier < 0.005) kind = "flat";
+    else if (d <= -0.03) kind = "slow2";
+    else kind = "steady";
+    return { code: code, kind: kind, recent: recent, earlier: earlier, en: en, diff: d, yearly: yearly };
+  }
+  var TREND_LABEL = { up: ["↗ 加速", "up"], steady: ["→ 変わらず", ""], slow2: ["↘ やや鈍化", ""], slow: ["↘ 鈍化", "slow"], flat: ["― 据え置き", ""], cut: ["↓ 減配あり", "cut"], short: ["比べる期が足りない", ""], none: ["比べられない", ""] };
+  var TREND_ORDER = { cut: 0, slow: 1, slow2: 2, up: 3, steady: 4, flat: 5, short: 6, none: 7 };
+  function renderTrendPanel() {
+    var body = document.getElementById("trendBody"), wChk = document.getElementById("trendWatch");
+    if (!body) return;
+    var withWatch = !!(wChk && wChk.checked), seen = {}, rows = [], noData = 0;
+    state.holdings.concat(withWatch ? state.watch || [] : []).forEach(function (h) {
+      var code = String(h.code || "").trim().toUpperCase();
+      if (seen[code] || isUS(h) || isFund(h) || h.excluded || !/^[1-9][0-9A-Z]{3}$/.test(code)) return;
+      seen[code] = true;
+      var held = !!heldOf(code).length;
+      if (!held && !withWatch) return;
+      var t = growthTrend(code);
+      if (!t) { noData++; return; }
+      var info = CODE_INFO_MAP[code];
+      rows.push({ t: t, held: held, name: h.name || (info ? String(info[0]).normalize("NFKC") : code) });
+    });
+    if (!rows.length) { body.innerHTML = '<p class="empty-note" style="position:static">' + (noData ? "配当の記録がある国内株がありません。" : "国内株を登録すると、増配の勢いを出します。") + '</p>'; return; }
+    rows.sort(function (a, b) { return TREND_ORDER[a.t.kind] - TREND_ORDER[b.t.kind] || (a.t.diff === null) - (b.t.diff === null) || (a.t.diff || 0) - (b.t.diff || 0); });
+    function pc(x) { return x === null ? "−" : (x >= 0 ? "+" : "−") + Math.abs(x * 100).toFixed(1) + "%"; }
+    var cnt = {};
+    rows.forEach(function (x) { cnt[x.t.kind] = (cnt[x.t.kind] || 0) + 1; });
+    var sum = ["up", "steady", "slow2", "slow", "cut", "flat"].filter(function (k) { return cnt[k]; }).map(function (k) { return TREND_LABEL[k][0].replace(/^\S+ /, "") + " <b>" + cnt[k] + "</b>"; }).join(" ・ ");
+    var html = '<p class="risk-sum">' + rows.length + '銘柄' + (sum ? ": " + sum : "") + (noData ? " ・ データなし " + noData : "") + '</p><ul class="trend-list">' + rows.map(function (x) {
+      var t = x.t, lab = TREND_LABEL[t.kind];
+      var line = t.earlier !== null ? "その前の" + t.en + "期 年" + pc(t.earlier) + " → 直近3期 年" + pc(t.recent) : (t.recent !== null ? "直近3期 年" + pc(t.recent) : "");
+      var steps = t.yearly.length ? "直近" + t.yearly.length + "期の1期ずつ " + t.yearly.map(pc).join(" → ") : "";
+      return '<li><span class="tn">' + escapeHtml(shortStockName(x.name)) + ' <small>' + t.code + (x.held ? "" : " ・ 候補") + '</small></span>' +
+        '<span class="trend-badge ' + lab[1] + '">' + lab[0] + '</span>' +
+        '<span class="tv">' + escapeHtml([line, steps].filter(Boolean).join("(") + (line && steps ? ")" : "")) + '</span></li>';
+    }).join("") + '</ul>';
+    html += '<details class="risk-how"><summary>分け方</summary><ul>' +
+      '<li>普通配当(記念配当・決算期を変えた年を除く)の増え方を、直近3期と、その前の5期(記録が短ければ3期)の年率で比べます</li>' +
+      '<li>加速: 直近3期が、その前より年3%以上高く、年4%以上増えている</li>' +
+      '<li>鈍化: その前は年4%以上で続けて増配していたのに、直近3期がその半分未満・年5%未満(保有銘柄タブのお知らせと同じ基準)</li>' +
+      '<li>やや鈍化: 直近3期が、その前より年3%以上低い(鈍化ほどではない)</li>' +
+      '<li>減配あり: 直近3期に3%を超える減配があった(理由は「減配リスクの点検」で)</li>' +
+      '<li>据え置き: どちらの期間もほとんど増えていない ・ 変わらず: 差が年3%未満</li></ul></details>';
+    body.innerHTML = html;
   }
   function slowText(g) {
     function pc(x) { return (x >= 0 ? "+" : "−") + Math.abs(x * 100).toFixed(1) + "%"; }
