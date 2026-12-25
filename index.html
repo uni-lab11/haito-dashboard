@@ -1285,6 +1285,12 @@
   .tier-3 .tab[aria-selected="true"], .tier-4 .tab[aria-selected="true"], .tier-5 .tab[aria-selected="true"] { color: var(--gold); }
   .toast { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
   #holdingsPanel, #watchPanel, [data-view="analysis"]:first-child { border-top: none; }
+  /* 分析タブの中の3つの組(配当の健康・構成とバランス・目標)。選んだ組の項目だけ出す */
+  body[data-tab="analysis"][data-ag="health"] [data-ag]:not([data-ag="health"]),
+  body[data-tab="analysis"][data-ag="balance"] [data-ag]:not([data-ag="balance"]),
+  body[data-tab="analysis"][data-ag="goal"] [data-ag]:not([data-ag="goal"]) { display: none !important; }
+  .ag-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0 0 14px; }
+  .ag-tabs .axis-tab { padding: 10px 2px; font-size: 13.5px; text-align: center; }
 
   /* 表の上位だけ見せる */
   table.is-limited tbody tr:nth-child(n+6) { display: none !important; }
@@ -1898,11 +1904,11 @@
     <p class="calendar-note">人気の銘柄は、買う理由にはなりません。自分の基準(チェックシート・分散の上限)で確かめてください。</p>
   </section>
 
-  <section class="panel" id="riskPanel" data-view="analysis">
+  <section class="panel" id="riskPanel" data-view="analysis" data-ag="health">
     <h2>減配リスクの点検 <span class="hint">有価証券報告書の数字から自動で</span></h2>
     <div id="riskBody"></div>
   </section>
-  <section class="panel" id="trendPanel" data-view="analysis">
+  <section class="panel" id="trendPanel" data-view="analysis" data-ag="health">
     <h2>増配の勢い <span class="hint">直近3期の増配率を、その前と比べて</span></h2>
     <label class="trend-opt"><input type="checkbox" id="trendWatch"> 買い増し候補も見る</label>
     <div id="trendBody"></div>
@@ -1911,7 +1917,7 @@
 
   <div class="install-card is-quiet" id="installTip" data-view="home" hidden></div>
 
-  <details class="panel" id="sectorRefPanel" data-view="analysis">
+  <details class="panel" id="sectorRefPanel" data-view="analysis" data-ag="balance">
     <summary><span class="chap">附</span>業種一覧・景気感応度分類(東証33業種、編集可)</summary>
     <div class="table-wrap" style="margin-top:10px;">
       <table class="data-table" id="sectorTable">
@@ -2997,10 +3003,12 @@
       var box = document.getElementById("fqBox");
       if (box) setTimeout(function () { box.scrollIntoView({ behavior: "smooth", block: "start" }); }, 80);
     } else if (b.dataset.se === "trend") {
+      setAGroup("health", true);
       setTab("analysis");
       var tp = document.getElementById("trendPanel");
       if (tp) setTimeout(function () { tp.scrollIntoView({ behavior: "smooth", block: "start" }); }, 80);
     } else if (b.dataset.se === "risk") {
+      setAGroup("health", true);
       setTab("analysis");
       var rp = document.getElementById("riskPanel");
       if (rp) setTimeout(function () { rp.scrollIntoView({ behavior: "smooth", block: "start" }); }, 80);
@@ -10311,11 +10319,30 @@
     if (lead) lead.textContent = hit ? hit.lead : "";
   }
 
+  // 分析タブの組。開いている間だけ覚える(開き直したら「配当の健康」から)
+  var AG_LIST = [["health", "配当の健康"], ["balance", "構成とバランス"], ["goal", "目標"]];
+  function setAGroup(g, quiet) {
+    if (!AG_LIST.some(function (x) { return x[0] === g; })) g = "health";
+    var changed = document.body.dataset.ag !== g;
+    document.body.dataset.ag = g;
+    try { sessionStorage.setItem("haitoAGroup", g); } catch (e) {}
+    Array.prototype.forEach.call(document.querySelectorAll("#agTabs .axis-tab"), function (b) {
+      var on = b.dataset.agt === g;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    // 隠れていた図(構成のツリーマップなど)は幅が0で描かれているので、出してから描き直す
+    if (changed && !quiet && document.body.dataset.tab === "analysis") renderDashboard();
+  }
+  (function () { var g = null; try { g = sessionStorage.getItem("haitoAGroup"); } catch (e) {} document.body.dataset.ag = g || "health"; })();
   function dashboardTemplate() {
     return '' +
+      '<div class="axis-tabs ag-tabs" id="agTabs" data-view="analysis" role="tablist" aria-label="分析の組">' + AG_LIST.map(function (g) {
+        return '<button type="button" class="axis-tab" role="tab" data-agt="' + g[0] + '">' + g[1] + '</button>';
+      }).join('') + '</div>' +
       '<div class="axis-tabs market-filter" id="marketFilter" data-view="analysis" hidden>' +
       '<button class="axis-tab active" data-market="all">全体</button><button class="axis-tab" data-market="jp">日本株</button><button class="axis-tab" data-market="us">米国株</button></div>' +
-      '<div class="panel" data-view="analysis">' +
+      '<div class="panel" data-view="analysis" data-ag="balance">' +
       '  <h2><span class="chap">三</span>構成</h2>' +
       '  <div class="axis-tabs heat-presets" id="heatPresets">' + HEAT_PRESETS.map(function (p) {
         return '<button class="axis-tab' + (p.axis === currentAxis && p.color === currentColor ? ' active' : '') + '" data-preset="' + p.key + '">' + p.label + '</button>';
@@ -10327,16 +10354,16 @@
       '  <div class="heat-scale" id="heatScale"></div>' +
       '  <p class="heat-note" id="heatNote"></p>' +
       '</div>' +
-      '<div class="panel" data-view="analysis">' +
+      '<div class="panel" data-view="analysis" data-ag="health">' +
       '  <h2><span class="chap">五</span>増配・減配の状況 <span class="hint">※は前年配当が空欄のため内蔵データ(有価証券報告書)で比べた銘柄</span></h2>' +
       '  <div id="divLedger" class="ledger"></div>' +
       '  <div id="changeSummary"></div>' +
       '</div>' +
-      '<div class="panel" data-view="analysis">' +
+      '<div class="panel" data-view="analysis" data-ag="balance">' +
       '  <h2><span class="chap">六</span>利回りと集中度 <span class="hint">利回りは取得価格ベース(簿価利回り)</span></h2>' +
       '  <div id="yieldBody"></div>' +
       '</div>' +
-      '<div class="panel" data-view="analysis">' +
+      '<div class="panel" data-view="analysis" data-ag="goal">' +
       '  <h2><span class="chap">七</span>目標対比</h2>' +
       '  <div class="goal-actual" id="goalActual"></div>' +
       '</div>' +
@@ -10383,7 +10410,7 @@
       '  </div>' +
       '  <div id="calendarBody"></div>' +
       '</div>' +
-      '<div class="panel" data-view="analysis">' +
+      '<div class="panel" data-view="analysis" data-ag="balance">' +
       '  <h2><span class="chap">九</span>分散ガイドライン</h2>' +
       '  <div class="badges" id="guideBadges"></div>' +
       '</div>';
@@ -10402,6 +10429,14 @@
       var trendPanel = document.getElementById("trendPanel");
       if (riskPanel && ledger) ledger.closest(".panel").after(riskPanel);
       if (trendPanel && ledger) ledger.closest(".panel").after(trendPanel);
+      document.getElementById("agTabs").addEventListener("click", function (e) {
+        var b = e.target.closest("[data-agt]");
+        if (!b) return;
+        setAGroup(b.dataset.agt);
+        var t = document.getElementById("agTabs");
+        if (t.getBoundingClientRect().top < 0) t.scrollIntoView({ block: "start" });
+      });
+      setAGroup(document.body.dataset.ag, true);
       function bindTabs(containerId, onSelect) {
         var tabs = document.querySelectorAll("#" + containerId + " .axis-tab");
         Array.prototype.forEach.call(tabs, function (btn) {
