@@ -11030,6 +11030,16 @@
     var card = document.getElementById("syncCard"), body = document.getElementById("syncBody"), st = document.getElementById("syncState");
     if (!card) return;
     st.className = "sync-state";
+    if (SYNC && SYNC.pullable && SYNC.pullable()) {
+      // 試し用のサイト: 本番の同期データを読み込むだけ(送らない)
+      st.textContent = "読み込むだけ";
+      body.innerHTML = "<p>試し用のサイトです。本番で使っている同期コードを入れると、本番の最新のデータを読み込みます。" +
+        "<b>この端末の試し用のデータは、読み込んだ内容に置き換わります。</b>ここで変えた内容は本番へは送りません。本番の新しい内容を見たいときは、もう一度読み込んでください。</p>" +
+        "<input class=\"sync-input\" id=\"pullCodeInput\" type=\"password\" autocomplete=\"off\" autocapitalize=\"characters\" spellcheck=\"false\" placeholder=\"XXXX-XXXX-…\">" +
+        "<div class=\"toolbar\"><button class=\"btn primary\" data-sync=\"pull\">本番のデータを読み込む</button></div>";
+      document.getElementById("pullCodeInput").value = SYNC.pullCode() ? SYNC.fmt(SYNC.pullCode()) : "";
+      return;
+    }
     if (!SYNC || !SYNC.configured()) {
       st.textContent = "準備中";
       body.innerHTML = "<p>同期の接続先がまだ設定されていません。設定されるまでは「JSONエクスポート/インポート」で移してください。</p>";
@@ -11069,6 +11079,23 @@
     var b = e.target.closest("[data-sync]");
     if (!b || !SYNC) return;
     var act = b.dataset.sync;
+    if (act === "pull") {
+      var pc = SYNC.norm(document.getElementById("pullCodeInput").value);
+      if (pc.length !== 26) { alert("同期コードは26文字です(ハイフンは入れても入れなくてもかまいません)。"); return; }
+      if (state.holdings.length && !state.isSample &&
+          !confirm("この試し用のサイトの保有銘柄(" + state.holdings.length + "件)は、本番の同期データに置き換わります。よろしいですか？")) return;
+      b.disabled = true;
+      SYNC.pull(pc).then(function (remote) {
+        b.disabled = false;
+        if (!remote) { alert("この同期コードのデータが見つかりません。コードを確かめてください。"); return; }
+        reloadFromStorage(); renderSync();
+        showToast("本番のデータを読み込みました: 保有 " + state.holdings.length + "銘柄");
+      }).catch(function (err) {
+        b.disabled = false;
+        alert(err && err.message === "decrypt" ? "同期コードが合いません。" : "つながりませんでした。通信状態を確かめてください。");
+      });
+      return;
+    }
     if (act === "start") {
       if (state.isSample && !confirm("いまはサンプルのデータです。このまま同期を始めますか？")) return;
       b.disabled = true;

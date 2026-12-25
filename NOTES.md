@@ -16,7 +16,7 @@ HAITO(`haito-dashboard`)と高配当株チェックシート(`ir-check`)の2つ�
      組織 uni-lab11-test の同名リポジトリ(中身は `.github/workflows/staging-site.yml` だけ。写しは docs/staging/staging-site.yml)が
      10分ごとに uni-lab11 の `staging` を取ってきて Pages(Source: GitHub Actions)に出す。急ぐときは利用者に Actions の Run workflow を押してもらう。
      出た版は `staging-sha.txt` で分かる。このセッションからは uni-lab11-test のリポジトリには書けない(同じ名前のリポジトリは同じセッションに置けない)。
-   - 試し用サイトでは sync-config.js が同期・ランキングを止め(接続先が本番と同じため)、上に「試し用のサイトです」の帯、noindex。
+   - 試し用サイトでは sync-config.js が同期を「読み込むだけ」にし(HAITO_SYNC_CONFIG=null・HAITO_PULL_CONFIG に本番の接続先。sync-core.js の pull は GET だけで送らない、コードは haitoPullCode に控える)、ランキングを止める(接続先が本番と同じため)。上に「試し用のサイトです」の帯、noindex。データは HAITO の保有銘柄タブの「ほかの端末と同期」→「本番のデータを読み込む」か、JSONインポートで入れる。
    - 作業の始めに `git checkout staging && git merge origin/main`(毎週の自動更新は main に直接入るので、staging に取り込む)。
    - 「本番に反映して」で `git checkout main && git pull -q origin main && git merge staging && git push -q origin main`(HAITO は claude/funny-sagan-b0onfo にも)。
    - 毎週の自動のデータ更新(ワークフロー)は今までどおり main に直接入る。PRは頼まれたときだけ。

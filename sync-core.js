@@ -6,6 +6,8 @@
 (function () {
   "use strict";
   var CFG = window.HAITO_SYNC_CONFIG || null;
+  // 試し用のサイトだけ: 本番の置き場所から読み込むだけの接続先(sync-config.js)。ここへは決して送らない
+  var PULL = window.HAITO_PULL_CONFIG || null, PULL_KEY = "haitoPullCode";
   var CODE_KEY = "haitoSyncCode", META_KEY = "haitoSyncMeta";
   var HAITO_KEY = "haitoDashboardV1";
   // 送る localStorage のキー → 送るときの名前
@@ -58,10 +60,11 @@
     });
     return Promise.all([idP, keyP]).then(function (r) { keyCache = { code: c, id: r[0], key: r[1] }; return keyCache; });
   }
-  function url(id, extra) {
-    var base = CFG.base || "https://firestore.googleapis.com/v1";
-    return base + "/projects/" + encodeURIComponent(CFG.projectId) + "/databases/" + encodeURIComponent(CFG.databaseId || "(default)") +
-      "/documents/vaults/" + id + "?key=" + encodeURIComponent(CFG.apiKey || "") + (extra || "");
+  function url(id, extra, cfg) {
+    var C = cfg || CFG;
+    var base = C.base || "https://firestore.googleapis.com/v1";
+    return base + "/projects/" + encodeURIComponent(C.projectId) + "/databases/" + encodeURIComponent(C.databaseId || "(default)") +
+      "/documents/vaults/" + id + "?key=" + encodeURIComponent(C.apiKey || "") + (extra || "");
   }
 
   // 同期する中身を localStorage から作る(どちらのアプリも保存してから呼ぶ)
@@ -89,9 +92,9 @@
     hooks.onApplied();
   }
 
-  function fetchVault(c) {
+  function fetchVault(c, cfg) {
     return keys(c).then(function (k) {
-      return fetch(url(k.id)).then(function (r) {
+      return fetch(url(k.id, "", cfg)).then(function (r) {
         if (r.status === 404) return null;
         if (!r.ok) throw new Error("http " + r.status);
         return r.json().then(function (doc) {
@@ -330,6 +333,17 @@
     setMeta({ rev: remote.rev, t: remote.t, hash: hash(payload()), at: Date.now(), ids: snapshotIds(remote.data) });
     S.error = "";
   }
+  // 試し用のサイト: 同期コードの置き場所から読んで、この端末の中身を置き換えるだけ(送らない・コードは自動の同期に使わない)
+  function pull(c) {
+    if (!PULL) return Promise.reject(new Error("noconfig"));
+    c = norm(c);
+    return fetchVault(c, PULL).then(function (remote) {
+      if (!remote) return null;
+      applyPlain(remote.data);
+      set(PULL_KEY, c);
+      return remote;
+    });
+  }
   function off() { set(CODE_KEY, null); set(META_KEY, null); keyCache = null; S.error = ""; }
 
   function init(h) {
@@ -348,7 +362,8 @@
   }
 
   window.HaitoSync = {
-    configured: function () { return !!CFG; }, on: on, code: code, meta: meta, status: S,
+    configured: function () { return !!CFG; }, on: on,
+    pullable: function () { return !CFG && !!PULL; }, pull: pull, pullCode: function () { return get(PULL_KEY) || ""; }, code: code, meta: meta, status: S,
     norm: norm, fmt: fmt, startNew: startNew, peek: peek, adopt: adopt, off: off,
     syncNow: syncNow, soon: soon, init: init,
     _merge: mergeKeep  // 点検用
