@@ -14,7 +14,10 @@ HAITO(`haito-dashboard`)と高配当株チェックシート(`ir-check`)の2つ�
 3. **変更はまず試し用サイトへ、本番は「本番に反映して」と言われてから**(2026-12、みんなに公開するので)。
    - 試し用: 両リポジトリの `staging` ブランチにプッシュする。試し用サイト https://uni-lab11-test.github.io/haito-dashboard/ ・ /ir-check/ は、
      組織 uni-lab11-test の同名リポジトリ(中身は `.github/workflows/staging-site.yml` だけ。写しは docs/staging/staging-site.yml)が
-     10分ごとに uni-lab11 の `staging` を取ってきて Pages(Source: GitHub Actions)に出す。急ぐときは利用者に Actions の Run workflow を押してもらう。
+     uni-lab11 の `staging` を取ってきて Pages(Source: GitHub Actions)に出す。時刻指定(10分ごと)は GitHub に間引かれて実際は4〜5時間に1回なので、
+     本番リポジトリの `.github/workflows/staging-notify.yml` が staging への push のたびに試し用の「試し用サイトの更新」を workflow_dispatch で動かす(1〜2分で出る)。
+     合い鍵は両方の本番リポジトリの Secrets `STAGING_DISPATCH_TOKEN`(fine-grained、持ち主 uni-lab11-test、試し用の2リポジトリ、Actions: Read and write だけ。最長1年で期限切れ)。
+     合い鍵が無い・切れたときは、通知が赤い×になる(または何もしない)ので、利用者に Actions の Run workflow を押してもらうか、合い鍵を作り直してもらう。
      出た版は `staging-sha.txt` で分かる。このセッションからは uni-lab11-test のリポジトリには書けない(同じ名前のリポジトリは同じセッションに置けない)。
    - 試し用サイトでは sync-config.js が同期を「読み込むだけ」にし(HAITO_SYNC_CONFIG=null・HAITO_PULL_CONFIG に本番の接続先。sync-core.js の pull は GET だけで送らない、コードは haitoPullCode に控える)、ランキングを止める(接続先が本番と同じため)。上に「試し用のサイトです」の帯、noindex。データは HAITO の保有銘柄タブの「ほかの端末と同期」→「本番のデータを読み込む」か、JSONインポートで入れる。
    - 作業の始めに `git checkout staging && git merge origin/main`(毎週の自動更新は main に直接入るので、staging に取り込む)。

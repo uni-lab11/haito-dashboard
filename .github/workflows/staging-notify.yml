@@ -1,0 +1,26 @@
+name: 試し用サイトに知らせる
+# staging ブランチに変更が入ったら、試し用リポジトリ(uni-lab11-test/同じ名前)の「試し用サイトの更新」をすぐ動かす。
+# 合い鍵は Secrets の STAGING_DISPATCH_TOKEN(試し用の2つのリポジトリの Actions を動かすことだけ許したトークン)。
+# 合い鍵が無いとき・期限切れのときは何もしない(試し用リポジトリの時刻指定の更新や手動の Run workflow はそのまま使える)。
+on:
+  push:
+    branches: [staging]
+  workflow_dispatch:
+permissions: {}
+jobs:
+  notify:
+    if: github.repository_owner == 'uni-lab11'
+    runs-on: ubuntu-latest
+    steps:
+      - name: 試し用リポジトリの「試し用サイトの更新」を動かす
+        env:
+          TOKEN: ${{ secrets.STAGING_DISPATCH_TOKEN }}
+          REPO: ${{ github.event.repository.name }}
+        run: |
+          if [ -z "$TOKEN" ]; then echo "STAGING_DISPATCH_TOKEN が未設定なので何もしません"; exit 0; fi
+          code=$(curl -sS -o resp.txt -w "%{http_code}" -X POST \
+            -H "Authorization: Bearer $TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/uni-lab11-test/${REPO}/actions/workflows/staging-site.yml/dispatches" \
+            -d '{"ref":"main"}')
+          if [ "$code" = "204" ]; then echo "試し用サイトの更新を動かしました"; exit 0; fi
+          echo "試し用サイトの更新を動かせませんでした(HTTP $code)。合い鍵の期限切れ・権限不足かもしれません"; cat resp.txt; exit 1
