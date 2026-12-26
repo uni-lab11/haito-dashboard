@@ -257,31 +257,44 @@
   .detail-risk small { color: var(--muted); }
   .risk-line.chk { color: var(--text-2); font-weight: 400; }
   .trend-list { list-style: none; margin: 0 0 8px; padding: 0; }
-  .trend-list li { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .trend-list li { padding: 11px 2px; border-bottom: 1px solid var(--line); cursor: pointer; }
   .trend-list li:last-child { border-bottom: none; }
-  .trend-list .tn { font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .trend-list .tn small { font-weight: 400; color: var(--muted); }
-  .trend-list .tv { grid-column: 1 / -1; color: var(--text-2); font-size: 12px; line-height: 1.6; }
-  .trend-badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 999px; white-space: nowrap; background: var(--field); color: var(--text-2); }
+  .trend-list .tr-top { display: flex; align-items: center; gap: 8px; }
+  .trend-list .tn { font-weight: 700; font-size: 14px; min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .trend-list .tn small { font-weight: 400; color: var(--muted); font-size: 11.5px; }
+  .trend-list .tr-mid { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+  .trend-list .tr-g { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text-2); }
+  .trend-list .tr-g b { font-size: 17px; color: var(--text); }
+  .trend-list .tr-g b.up { color: var(--good); } .trend-list .tr-g b.down { color: var(--crit); }
+  .trend-list .tr-g small { font-size: 11px; font-weight: 400; color: var(--muted); margin-left: 4px; }
+  .trend-list .tr-eps { margin-top: 5px; display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--text-2); }
+  .trend-list .tr-more { display: none; margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: var(--field); font-size: 12px; color: var(--text-2); line-height: 1.7; }
+  .trend-list li.is-open .tr-more { display: block; }
+  .trend-list .tr-chev { color: var(--muted); font-size: 14px; transition: transform .15s; }
+  .trend-list li.is-open .tr-chev { transform: rotate(90deg); }
+  .trend-badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; background: var(--field); color: var(--text-2); }
   .trend-badge.up { background: var(--good-soft); color: var(--good); }
   .trend-badge.slow { background: var(--warn-soft); color: var(--warn); }
   .trend-badge.cut { background: var(--crit-soft); color: var(--crit); }
-  .trend-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 8px; margin: 4px 0 12px; }
-  .trend-tile { background: var(--field); border-radius: 12px; padding: 10px 8px 8px; text-align: center; border: 2px solid transparent; cursor: pointer; font: inherit; color: inherit; }
-  .trend-tile b { display: block; font-size: 26px; line-height: 1.1; font-weight: 800; }
-  .trend-tile span { font-size: 11.5px; color: var(--text-2); }
-  .trend-tile.up b { color: var(--good); }
-  .trend-tile.slow b { color: var(--warn); }
-  .trend-tile.cut b { color: var(--crit); }
-  .trend-tile.is-on { border-color: var(--accent); }
-  .trend-list .tbig { grid-column: 1 / -1; display: flex; align-items: flex-end; gap: 12px; }
-  .trend-list .tnum { font-size: 20px; font-weight: 800; line-height: 1.1; }
-  .trend-list .tnum small { display: block; font-size: 11px; font-weight: 400; color: var(--muted); }
-  .trend-list .tnum.up { color: var(--good); }
-  .trend-list .tnum.down { color: var(--crit); }
-  .trend-list .tarrow { color: var(--muted); font-size: 16px; padding-bottom: 2px; }
-  .trend-spark { margin-left: auto; flex: none; }
-  .trend-spark rect { fill: var(--text-2); opacity: .35; }
+  .trend-chips { display: flex; gap: 6px; overflow-x: auto; margin: 0 0 4px; padding-bottom: 2px; scrollbar-width: none; }
+  .trend-chips::-webkit-scrollbar { display: none; }
+  .trend-chips .axis-tab { padding: 6px 12px; font-size: 12.5px; flex: none; }
+  .trend-chips .axis-tab b { margin-left: 4px; font-variant-numeric: tabular-nums; }
+  .trend-sec { font-size: 13px; font-weight: 700; margin: 16px 0 8px; display: flex; align-items: baseline; gap: 8px; }
+  .trend-sec small { font-weight: 400; font-size: 11.5px; color: var(--muted); }
+  .trend-picks { display: grid; gap: 8px; margin: 0 0 4px; }
+  .trend-pick { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; background: var(--card); }
+  .trend-pick .tp-h { display: flex; align-items: center; gap: 8px; }
+  .trend-pick .tp-rank { width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-size: 12px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+  .trend-pick .tp-n { font-weight: 700; font-size: 14px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .trend-pick .tp-n small { font-weight: 400; color: var(--muted); font-size: 11.5px; }
+  .trend-pick .tp-why { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+  .trend-pick .tp-why span { font-size: 11.5px; padding: 2px 8px; border-radius: 999px; background: var(--field); color: var(--text-2); }
+  .trend-pick .tp-why span.good { background: var(--good-soft); color: var(--good); font-weight: 700; }
+  .trend-pick .tp-buy { margin-top: 6px; font-size: 12px; color: var(--muted); }
+  .trend-more-link { font: inherit; font-size: 12.5px; font-weight: 700; color: var(--accent); background: none; border: none; padding: 4px 0; cursor: pointer; }
+  .trend-spark { flex: none; margin-left: auto; }
+  .trend-spark rect { fill: var(--text-2); opacity: .3; }
   .trend-spark rect.r { fill: var(--accent); opacity: .9; }
   .trend-all { background: var(--field); border-radius: 14px; padding: 14px 16px; margin: 4px 0 12px; }
   .trend-all .ta-t { font-size: 12.5px; font-weight: 700; color: var(--text-2); margin: 0 0 6px; }
@@ -2684,9 +2697,15 @@
   document.getElementById("trendWatch").addEventListener("change", renderTrendPanel);
   document.getElementById("trendBody").addEventListener("click", function (e) {
     var t = e.target.closest("[data-tf]");
-    if (!t) return;
-    trendFilter = trendFilter === t.dataset.tf ? "" : t.dataset.tf;
-    renderTrendPanel();
+    if (t) { trendFilter = t.dataset.tf; renderTrendPanel(); return; }
+    if (e.target.closest("[data-trend-go]")) {
+      setTab("extras");
+      var nbp = document.getElementById("nextBuyPanel");
+      if (nbp) setTimeout(function () { nbp.scrollIntoView({ behavior: "smooth", block: "start" }); }, 80);
+      return;
+    }
+    var li = e.target.closest(".trend-list li[data-tc]");
+    if (li) { var open = li.classList.toggle("is-open"); trendOpen[li.dataset.tc] = open; }
   });
   document.getElementById("riskBody").addEventListener("click", function (e) {
     var li = e.target.closest("li[data-hid]");
@@ -7218,7 +7237,34 @@
     return { kind: kind, eg: eg, dg: dg, payout: payout };
   }
   var EPS_LABEL = { behind: ["利益が追いついていない", "warn"], room: ["利益の伸びに余裕", "good"], even: ["利益と同じくらい", ""], loss: ["赤字の年あり", "warn"] };
-  var trendFilter = "";
+  var trendFilter = "", trendOpen = {};
+  // 勢いから見た買い増し候補: 「次に買うなら」(利回り・増配率・分散の余裕・方針・チェックシート)の点数に、
+  // 増配の勢い(加速 +8、変わらずで直近年4%以上 +4、やや鈍化 −5)と利益との比べ(余裕 +4)を足す。
+  // 減配あり・鈍化・利益が追いついていない・赤字の年あり・要注意・上限に達した銘柄は出さない
+  function trendPicks(rows) {
+    var nb;
+    try { nb = nextBuyList(); } catch (e) { return []; }
+    var by = {};
+    rows.forEach(function (x) { if (x.held) by[x.t.code] = x; });
+    var out = [];
+    nb.list.forEach(function (it) {
+      var x = by[it.code];
+      if (!x || it.kind !== "held" || it.tier !== 0) return;
+      var k = x.t.kind, ep = x.ep;
+      if (k === "cut" || k === "slow" || (ep && (ep.kind === "behind" || ep.kind === "loss"))) return;
+      var bonus = (k === "up" ? 8 : k === "steady" && x.t.recent >= 0.04 ? 4 : k === "slow2" ? -5 : 0) + (ep && ep.kind === "room" ? 4 : 0);
+      var why = [];
+      if (k === "up") why.push({ t: "増配が加速 年" + (x.t.recent * 100).toFixed(1) + "%", c: "good" });
+      else if (x.t.recent !== null && x.t.recent >= 0.04) why.push({ t: "直近3期も年" + (x.t.recent * 100).toFixed(1) + "%の増配", c: "good" });
+      if (ep && ep.kind === "room") why.push({ t: "利益の伸びに余裕", c: "good" });
+      else if (ep && ep.kind === "even") why.push({ t: "利益と同じくらい伸びている" });
+      why.push({ t: "利回り" + (it.yFore ? "(予想)" : "") + " " + it.y.toFixed(2) + "%" });
+      why.push({ t: it.sector + " " + it.sectorPct.toFixed(0) + "%(上限" + (nb.maxSector || "-") + "%)" });
+      out.push({ x: x, nb: it, score: it.score + bonus, why: why });
+    });
+    out.sort(function (a, b) { return b.score - a.score; });
+    return out.slice(0, 3);
+  }
   function renderTrendPanel() {
     var body = document.getElementById("trendBody"), wChk = document.getElementById("trendWatch");
     if (!body) return;
@@ -7238,59 +7284,72 @@
     if (!rows.length) { body.innerHTML = '<p class="empty-note" style="position:static">' + (noData ? "配当の記録がある国内株がありません。" : "国内株を登録すると、増配の勢いを出します。") + '</p>'; return; }
     rows.sort(function (a, b) { return TREND_ORDER[a.t.kind] - TREND_ORDER[b.t.kind] || (a.t.diff === null) - (b.t.diff === null) || (a.t.diff || 0) - (b.t.diff || 0); });
     function pc(x) { return x === null ? "−" : (x >= 0 ? "+" : "−") + Math.abs(x * 100).toFixed(1) + "%"; }
-    // 大きな数字の箱: 加速・変わらず・鈍化(やや鈍化を含む)・減配あり・据え置き。押すとその分け方だけに絞る
-    var groups = [["up", "加速", ["up"]], ["steady", "変わらず", ["steady"]], ["slow", "鈍化", ["slow", "slow2"]], ["cut", "減配あり", ["cut"]], ["flat", "据え置き", ["flat"]]];
+    var groups = [["up", "加速", ["up"]], ["steady", "変わらず", ["steady"]], ["slow", "鈍化", ["slow", "slow2"]], ["cut", "減配あり", ["cut"]], ["flat", "据え置き", ["flat"]], ["other", "比べられない", ["short", "none"]]];
     var cnt = {};
     rows.forEach(function (x) { cnt[x.t.kind] = (cnt[x.t.kind] || 0) + 1; });
-    var tiles = groups.map(function (g) {
-      var n = g[2].reduce(function (a, k) { return a + (cnt[k] || 0); }, 0);
-      if (!n && g[0] !== "up" && g[0] !== "slow") return "";
-      return '<button type="button" class="trend-tile ' + (g[0] === "steady" || g[0] === "flat" ? "" : g[0]) + (trendFilter === g[0] ? " is-on" : "") + '" data-tf="' + g[0] + '"><b>' + n + '</b><span>' + g[1] + '</span></button>';
-    }).join("");
     var pick = null;
     groups.forEach(function (g) { if (g[0] === trendFilter) pick = g[2]; });
     var shown = pick ? rows.filter(function (x) { return pick.indexOf(x.t.kind) >= 0; }) : rows;
-    function epsLine(ep) {
-      if (!ep) return "";
-      var lab = EPS_LABEL[ep.kind], txt = ep.kind === "loss" ? "直近5期に赤字の年があり、利益の伸びと比べられません" :
-        "3年で 1株利益 年" + pc(ep.eg) + " ・ 1株配当 年" + pc(ep.dg);
-      return '<span class="teps"><span class="eps-chip ' + lab[1] + '">' + lab[0] + '</span>' + escapeHtml(txt + (ep.payout !== null ? " ・ 配当性向 " + Math.round(ep.payout * 100) + "%" : "")) + '</span>';
-    }
+    // 絞り込みのボタン(すべて・加速・変わらず・鈍化…)。数が0の分け方は出さない
+    var chips = '<button type="button" class="axis-tab' + (!pick ? " active" : "") + '" data-tf="">すべて<b>' + rows.length + '</b></button>' + groups.map(function (g) {
+      var n = g[2].reduce(function (a, k) { return a + (cnt[k] || 0); }, 0);
+      return n ? '<button type="button" class="axis-tab' + (trendFilter === g[0] ? " active" : "") + '" data-tf="' + g[0] + '">' + g[1] + '<b>' + n + '</b></button>' : "";
+    }).join("");
     function spark(code) {
       var s = (comparableDivs(code) || []).slice(0, 8).reverse();
       if (s.length < 2) return "";
-      var mx = Math.max.apply(null, s), w = 7, gap = 3, hgt = 30;
+      var mx = Math.max.apply(null, s), w = 6, gap = 3, hgt = 24;
       return '<svg class="trend-spark" width="' + (s.length * (w + gap) - gap) + '" height="' + hgt + '" aria-hidden="true">' + s.map(function (v, i) {
         var h = mx > 0 ? Math.max(2, v / mx * hgt) : 2;
         return '<rect' + (i >= s.length - 4 ? ' class="r"' : "") + ' x="' + i * (w + gap) + '" y="' + (hgt - h).toFixed(1) + '" width="' + w + '" height="' + h.toFixed(1) + '" rx="1.5"/>';
       }).join("") + '</svg>';
     }
     // 保有全体の勢い: 受け取る年間配当(税引前)の多い銘柄ほど重く数えた増配率。その前と直近3期は、両方そろう銘柄だけで比べる
-    var held = rows.filter(function (x) { return x.held && x.w > 0; }), both = held.filter(function (x) { return x.t.earlier !== null && x.t.recent !== null; });
+    var heldRows = rows.filter(function (x) { return x.held && x.w > 0; }), both = heldRows.filter(function (x) { return x.t.earlier !== null && x.t.recent !== null; });
     var wb = both.reduce(function (a, x) { return a + x.w; }, 0), allHtml = "";
     if (wb > 0) {
       var wr = both.reduce(function (a, x) { return a + x.w * x.t.recent; }, 0) / wb, we = both.reduce(function (a, x) { return a + x.w * x.t.earlier; }, 0) / wb;
-      var wAll = held.reduce(function (a, x) { return a + x.w; }, 0), share = { up: 0, steady: 0, slow: 0, cut: 0, other: 0 };
-      held.forEach(function (x) { var k = x.t.kind; share[k === "up" ? "up" : k === "steady" ? "steady" : k === "slow" || k === "slow2" ? "slow" : k === "cut" ? "cut" : "other"] += x.w; });
-      var segs = [["up", "加速", "--good"], ["steady", "変わらず", ""], ["slow", "鈍化", "--warn"], ["cut", "減配あり", "--crit"], ["other", "据え置き・比べられない", ""]].filter(function (g) { return share[g[0]] > 0; });
+      var wAll = heldRows.reduce(function (a, x) { return a + x.w; }, 0), share = { up: 0, steady: 0, slow: 0, cut: 0, other: 0 };
+      heldRows.forEach(function (x) { var k = x.t.kind; share[k === "up" ? "up" : k === "steady" ? "steady" : k === "slow" || k === "slow2" ? "slow" : k === "cut" ? "cut" : "other"] += x.w; });
+      var segs = [["up", "加速"], ["steady", "変わらず"], ["slow", "鈍化"], ["cut", "減配あり"], ["other", "据え置き・比べられない"]].filter(function (g) { return share[g[0]] > 0; });
       var dd = wr - we, cls = dd >= 0.01 ? "up" : wr < 0 ? "down" : "";
-      allHtml = '<div class="trend-all"><p class="ta-t">保有全体の増配率 <span style="font-weight:400">(受け取る配当の多い銘柄ほど重く数えて)</span></p>' +
+      allHtml = '<div class="trend-all"><p class="ta-t">保有全体の増配率</p>' +
         '<div class="ta-big"><span class="tnum">' + pc(we) + '<small>その前(年率)</small></span><span class="tarrow">→</span><span class="tnum ' + cls + '">' + pc(wr) + '<small>直近3期(年率)</small></span></div>' +
         '<div class="ta-bar">' + segs.map(function (g) { return '<i class="ta-c-' + g[0] + '" style="width:' + (share[g[0]] / wAll * 100).toFixed(1) + '%"></i>'; }).join("") + '</div>' +
         '<div class="ta-leg">' + segs.map(function (g) { return '<span><i class="ta-c-' + g[0] + '"></i>' + g[1] + ' ' + Math.round(share[g[0]] / wAll * 100) + '%</span>'; }).join("") + '</div>' +
-        '<p class="ta-note">受け取る年間配当のうち、それぞれの会社から来る割合。' + (both.length < held.length ? "その前と比べられる" + both.length + "銘柄で計算(" + held.length + "銘柄中)。" : "") + '</p></div>';
+        '<p class="ta-note">帯は、受け取る年間配当がどの勢いの会社から来ているか。増配率は配当の多い銘柄ほど重く数えています' + (both.length < heldRows.length ? "(その前と比べられる" + both.length + "銘柄で計算)" : "") + '。</p></div>';
     }
-    var html = allHtml + '<div class="trend-tiles">' + tiles + '</div>' +
-      '<p class="risk-sum">' + (pick ? shown.length + '銘柄を表示(箱をもう一度押すと全部に戻ります)' : rows.length + '銘柄') + (noData ? " ・ 配当の記録なし " + noData : "") + '</p><ul class="trend-list">' + shown.map(function (x) {
-      var t = x.t, lab = TREND_LABEL[t.kind];
+    // 勢いから見た買い増し候補(保有銘柄だけ): 「次に買うなら」の点数に、増配の勢いと利益の伸びを足して上位3つ
+    var picks = trendPicks(rows), pickHtml = "";
+    if (picks.length) {
+      pickHtml = '<p class="trend-sec">勢いから見た買い増し候補<small>保有銘柄から</small></p><div class="trend-picks">' + picks.map(function (p, i) {
+        return '<div class="trend-pick"><div class="tp-h"><span class="tp-rank">' + (i + 1) + '</span><span class="tp-n">' + escapeHtml(shortStockName(p.x.name)) + ' <small>' + p.x.t.code + '</small></span>' +
+          '<span class="trend-badge ' + TREND_LABEL[p.x.t.kind][1] + '">' + TREND_LABEL[p.x.t.kind][0] + '</span></div>' +
+          '<div class="tp-why">' + p.why.map(function (w) { return '<span class="' + (w.c || "") + '">' + escapeHtml(w.t) + '</span>'; }).join("") + '</div>' +
+          '<div class="tp-buy">' + escapeHtml(p.nb.n >= 1 ? "毎月の積立額なら約" + p.nb.n + "株(年+" + fmtYen(p.nb.addDiv) + ")" : "1株" + fmtYen(p.nb.price) + "(積立額を超えます)") + '</div></div>';
+      }).join("") + '</div><button type="button" class="trend-more-link" data-trend-go="nextbuy">「次に買うなら」で候補もまとめて見る ›</button>';
+    }
+    else if (heldRows.length) pickHtml = '<p class="trend-sec">勢いから見た買い増し候補<small>保有銘柄から</small></p><p class="ta-note" style="margin:0">今は出せる銘柄がありません(株価が入っていない・分散の上限に達している・勢いが落ちている、など)。</p>';
+    var html = allHtml + pickHtml + '<p class="trend-sec">銘柄ごとの勢い<small>増配率(年率) その前 → 直近3期 ・ 押すと詳しく</small></p><div class="trend-chips">' + chips + '</div>' +
+      (noData ? '<p class="ta-note" style="margin:2px 0 0">配当の記録がない銘柄 ' + noData + '</p>' : "") +
+      '<ul class="trend-list">' + shown.map(function (x) {
+      var t = x.t, lab = TREND_LABEL[t.kind], ep = x.ep;
       var rc = t.recent === null ? "" : t.kind === "up" ? "up" : t.kind === "cut" || t.recent < 0 ? "down" : "";
-      var big = (t.earlier !== null ? '<span class="tnum">' + pc(t.earlier) + '<small>その前の' + t.en + '期(年率)</small></span><span class="tarrow">→</span>' : "") +
-        '<span class="tnum ' + rc + '">' + pc(t.recent) + '<small>直近3期(年率)</small></span>' + spark(t.code);
-      var steps = t.yearly.length ? "直近" + t.yearly.length + "期の1期ずつ " + t.yearly.map(pc).join(" → ") : "";
-      return '<li><span class="tn">' + escapeHtml(shortStockName(x.name)) + ' <small>' + t.code + (x.held ? "" : " ・ 候補") + '</small></span>' +
-        '<span class="trend-badge ' + lab[1] + '">' + lab[0] + '</span>' +
-        '<span class="tbig">' + big + '</span>' +
-        (steps ? '<span class="tv">' + escapeHtml(steps) + '</span>' : "") + epsLine(x.ep) + '</li>';
+      var g = t.earlier !== null ? pc(t.earlier) + ' → <b class="' + rc + '">' + pc(t.recent) + '</b>' :
+        (t.recent !== null ? '<b class="' + rc + '">' + pc(t.recent) + '</b><small>直近3期だけ</small>' : '<small>増配率を出せません</small>');
+      var epsHtml = ep ? '<div class="tr-eps"><span class="eps-chip ' + EPS_LABEL[ep.kind][1] + '">' + EPS_LABEL[ep.kind][0] + '</span>' +
+        (ep.kind === "loss" ? "直近5期に赤字の年" : "利益 年" + pc(ep.eg) + " ・ 配当 年" + pc(ep.dg)) + '</div>' : "";
+      var more = [];
+      if (t.yearly.length) more.push("1期ずつの増配率(古い→新しい): " + t.yearly.map(pc).join(" → "));
+      if (t.earlier !== null) more.push("その前の" + t.en + "期は年" + pc(t.earlier) + "、直近3期は年" + pc(t.recent));
+      if (ep && ep.kind !== "loss") more.push("3年で1株利益 年" + pc(ep.eg) + "・1株配当 年" + pc(ep.dg) + "(古い2期と新しい2期の平均で比較)");
+      if (ep && ep.payout !== null) more.push("配当性向(前期) " + Math.round(ep.payout * 100) + "%");
+      var rec = finRec(t.code);
+      if (rec && (rec.pol || []).length) more.push("配当方針: " + rec.pol.join("・"));
+      return '<li data-tc="' + t.code + '"' + (trendOpen[t.code] ? ' class="is-open"' : "") + '><div class="tr-top"><span class="tn">' + escapeHtml(shortStockName(x.name)) + ' <small>' + t.code + (x.held ? "" : " ・ 候補") + '</small></span>' +
+        '<span class="trend-badge ' + lab[1] + '">' + lab[0] + '</span><span class="tr-chev" aria-hidden="true">›</span></div>' +
+        '<div class="tr-mid"><span class="tr-g">' + g + '</span>' + spark(t.code) + '</div>' + epsHtml +
+        '<div class="tr-more">' + more.map(function (m) { return escapeHtml(m); }).join("<br>") + '</div></li>';
     }).join("") + '</ul>';
     html += '<details class="risk-how"><summary>分け方</summary><ul>' +
       '<li>普通配当(記念配当・決算期を変えた年を除く)の増え方を、直近3期と、その前の5期(記録が短ければ3期)の年率で比べます</li>' +
@@ -7301,6 +7360,7 @@
       '<li>据え置き: どちらの期間もほとんど増えていない ・ 変わらず: 差が年3%未満</li>' +
       '<li>右の棒は直近8期までの1株配当(色の濃い4本が、直近3期の増え方を計る期間)</li>' +
       '<li>保有全体の増配率: 受け取る年間配当(税引前)の多い銘柄ほど重く数えた平均。その前と直近3期を比べられる銘柄だけで出します</li>' +
+      '<li>勢いから見た買い増し候補: 「候補・優待」タブの「次に買うなら」の点数(利回り・増配率・分散の余裕・配当方針・チェックシート)に、増配の勢い(加速・直近も年4%以上)と利益の伸びの余裕を足した上位3つ。減配あり・鈍化・利益が追いついていない・赤字の年あり・要注意・分散の上限に達した銘柄は出しません。株価が入っている保有銘柄だけが対象です</li>' +
       '<li>利益との比べ: 有報の1株利益は5期分なので、古い2期の平均と新しい2期の平均(間は3年)で伸びを出し、1株配当も同じように比べます。配当の伸びが年5%以上速く配当性向が50%を超えると「利益が追いついていない」、利益の伸びが年3%以上速いと「利益の伸びに余裕」</li></ul></details>';
     body.innerHTML = html;
   }
