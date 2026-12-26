@@ -8495,7 +8495,7 @@
   function renderComposition(agg) {
     paintHeatPresets();
     // 米国株だけを見るときは業種が1つ(米国株・ETF)にまとまるので、業種別は銘柄別で描く
-    var axis = currentMarket === "us" && currentAxis === "sector" ? "stock" : currentAxis;
+    var axis = effMarket() === "us" && currentAxis === "sector" ? "stock" : currentAxis;
     // 「増配してる?」(銘柄別×増配率)は順位を見るので横棒で。ほかは配当額の面積で見るタイル
     var balance = axis === "sector" && currentColor === "group";
     var sw = document.getElementById("balSwitch");
@@ -10241,8 +10241,10 @@
 
   // 「分け方×色」の16通りから選ぶのは迷うので、知りたいことから選べる組み合わせを用意する
   // 分析タブの「全体/日本株/米国株」。米国株を持っているときだけ出す
-  var currentMarket = "all";
-  function marketAgg() { return aggregate(currentMarket); }
+  // 日本株・全体・米国株の切り替え(米国株を持っているときだけ出す)。最初は日本株。米国株が無ければ全体で集計する
+  var currentMarket = "jp";
+  function effMarket() { return state.holdings.some(isUS) ? currentMarket : "all"; }
+  function marketAgg() { return aggregate(effMarket()); }
 
   var HEAT_PRESETS = [
     { key: "balance", label: "偏ってない?", axis: "sector", color: "group",
@@ -10263,10 +10265,10 @@
     if (lead) lead.textContent = hit ? hit.lead : "";
   }
 
-  // 分析タブの組(目標は2026-12にホームの目標設定へ移した)。開いている間だけ覚える(開き直したら「配当の健康」から)
-  var AG_LIST = [["health", "配当の健康"], ["balance", "構成とバランス"]];
+  // 分析タブの組(目標は2026-12にホームの目標設定へ移した)。開いている間だけ覚える(開き直したら「構成とバランス」から)
+  var AG_LIST = [["balance", "構成とバランス"], ["health", "配当の健康"]];
   function setAGroup(g, quiet) {
-    if (!AG_LIST.some(function (x) { return x[0] === g; })) g = "health";
+    if (!AG_LIST.some(function (x) { return x[0] === g; })) g = "balance";
     var changed = document.body.dataset.ag !== g;
     document.body.dataset.ag = g;
     try { sessionStorage.setItem("haitoAGroup", g); } catch (e) {}
@@ -10278,14 +10280,14 @@
     // 隠れていた図(構成のツリーマップなど)は幅が0で描かれているので、出してから描き直す
     if (changed && !quiet && document.body.dataset.tab === "analysis") renderDashboard();
   }
-  (function () { var g = null; try { g = sessionStorage.getItem("haitoAGroup"); } catch (e) {} document.body.dataset.ag = g === "balance" ? "balance" : "health"; })();
+  (function () { var g = null; try { g = sessionStorage.getItem("haitoAGroup"); } catch (e) {} document.body.dataset.ag = g === "health" ? "health" : "balance"; })();
   function dashboardTemplate() {
     return '' +
       '<div class="axis-tabs ag-tabs" id="agTabs" data-view="analysis" role="tablist" aria-label="分析の組">' + AG_LIST.map(function (g) {
         return '<button type="button" class="axis-tab" role="tab" data-agt="' + g[0] + '">' + g[1] + '</button>';
       }).join('') + '</div>' +
       '<div class="axis-tabs market-filter" id="marketFilter" data-view="analysis" hidden>' +
-      '<button class="axis-tab active" data-market="all">全体</button><button class="axis-tab" data-market="jp">日本株</button><button class="axis-tab" data-market="us">米国株</button></div>' +
+      '<button class="axis-tab' + (currentMarket === "jp" ? " active" : "") + '" data-market="jp">日本株</button><button class="axis-tab' + (currentMarket === "all" ? " active" : "") + '" data-market="all">全体</button><button class="axis-tab' + (currentMarket === "us" ? " active" : "") + '" data-market="us">米国株</button></div>' +
       '<div class="panel" data-view="analysis" data-ag="balance">' +
       '  <h2><span class="chap">三</span>構成</h2>' +
       '  <div class="axis-tabs heat-presets" id="heatPresets">' + HEAT_PRESETS.map(function (p) {
@@ -10437,8 +10439,7 @@
     var mf = document.getElementById("marketFilter");
     var hasUS = state.holdings.some(isUS);
     if (mf) mf.hidden = !hasUS;
-    if (!hasUS) currentMarket = "all";
-    var magg = currentMarket === "all" ? agg : aggregate(currentMarket);
+    var magg = effMarket() === "all" ? agg : aggregate(effMarket());
     renderComposition(magg);
     renderCalendar(agg);
     renderChangeSummary(magg);
