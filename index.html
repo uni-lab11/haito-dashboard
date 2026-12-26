@@ -10241,7 +10241,7 @@
 
   // 「分け方×色」の16通りから選ぶのは迷うので、知りたいことから選べる組み合わせを用意する
   // 分析タブの「全体/日本株/米国株」。米国株を持っているときだけ出す
-  // 日本株・全体・米国株の切り替え(米国株を持っているときだけ出す)。最初は日本株。米国株が無ければ全体で集計する
+  // 日本株・米国株・全体の切り替え(米国株を持っているときだけ出す)。最初は日本株。米国株が無ければ全体で集計する
   var currentMarket = "jp";
   function effMarket() { return state.holdings.some(isUS) ? currentMarket : "all"; }
   function marketAgg() { return aggregate(effMarket()); }
@@ -10287,7 +10287,7 @@
         return '<button type="button" class="axis-tab" role="tab" data-agt="' + g[0] + '">' + g[1] + '</button>';
       }).join('') + '</div>' +
       '<div class="axis-tabs market-filter" id="marketFilter" data-view="analysis" hidden>' +
-      '<button class="axis-tab' + (currentMarket === "jp" ? " active" : "") + '" data-market="jp">日本株</button><button class="axis-tab' + (currentMarket === "all" ? " active" : "") + '" data-market="all">全体</button><button class="axis-tab' + (currentMarket === "us" ? " active" : "") + '" data-market="us">米国株</button></div>' +
+      '<button class="axis-tab' + (currentMarket === "jp" ? " active" : "") + '" data-market="jp">日本株</button><button class="axis-tab' + (currentMarket === "us" ? " active" : "") + '" data-market="us">米国株</button><button class="axis-tab' + (currentMarket === "all" ? " active" : "") + '" data-market="all">全体</button></div>' +
       '<div class="panel" data-view="analysis" data-ag="balance">' +
       '  <h2><span class="chap">三</span>構成</h2>' +
       '  <div class="axis-tabs heat-presets" id="heatPresets">' + HEAT_PRESETS.map(function (p) {
