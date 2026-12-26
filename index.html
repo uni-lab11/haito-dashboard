@@ -495,6 +495,7 @@
   .wr-name b { display: block; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .wr-name small, .wr-num small { display: block; font-size: 10.5px; color: var(--muted); font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .wr-num { text-align: right; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .wr-num.is-neg { color: var(--crit); }
   .wr-name small.wr-growth { color: var(--text-2); white-space: normal; }
   .wr-name small.wr-line2 { color: var(--text-2); margin-top: 2px; }
   .wr-pol { display: inline-block; font-style: normal; font-size: 10px; font-weight: 700; padding: 0 5px; margin-right: 5px; border-radius: 5px; line-height: 1.6;
@@ -1857,7 +1858,7 @@
         <option value="total">総合利回り(優待込み)が高い順</option>
         <option value="perk">優待ありを先に</option>
         <option value="policy">累進配当・DOEを先に</option>
-        <option value="growth">増配率(5年)が高い順</option>
+        <option value="growth">増配率が高い順</option>
         <option value="drop">前回の株価から下がった順</option>
         <option value="new">追加が新しい順</option>
         <option value="code">コード順</option>
@@ -5694,7 +5695,7 @@
       perk: function (x) { var t = x.totalYield !== null ? x.totalYield : (x.yieldNow || 0); return (PERK_INFO[String(x.w.code).toUpperCase()] ? 0 : 1000) - t; },
       // 累進配当・DOEを宣言している会社を先に(両方なら一番上)。その中は今の利回りが高い順
       policy: function (x) { var p = (finRec(x.w.code) || {}).pol || []; return (p.length ? 0 : 1000) - p.length * 100 - (x.yieldNow || 0); },
-      growth: function (x) { var g = cagr(comparableDivs(x.w.code), 5); return g === null ? null : -g; },
+      growth: function (x) { var ds = comparableDivs(x.w.code), g = cagr(ds, 5); if (g === null) g = cagr(ds, 3); return g === null ? null : -g; },
       // 前回入れた株価からの下落が大きい順(暴落の日に、どれが大きく下がったかを見る)
       drop: function (x) { var c = priceChangeOf(x.w); return c === null ? null : c; },
       new: function (x) { return x.w.addedAt ? -new Date(x.w.addedAt).getTime() : null; },
@@ -5709,7 +5710,7 @@
       return ka < kb ? -1 : ka > kb ? 1 : 0;
     });
     var hintEl = document.getElementById("watchSortHint");
-    if (hintEl) hintEl.textContent = { gap: "目標利回りに近い順", sector: "持っている割合が少ない業種順", yield: "今の利回りが高い順", total: "総合利回り(優待込み)が高い順", perk: "優待ありを先に", policy: "累進配当・DOEを先に", growth: "増配率(5年)が高い順", drop: "前回の株価から下がった順", new: "追加が新しい順", code: "コード順" }[watchSortMode];
+    if (hintEl) hintEl.textContent = { gap: "目標利回りに近い順", sector: "持っている割合が少ない業種順", yield: "今の利回りが高い順", total: "総合利回り(優待込み)が高い順", perk: "優待ありを先に", policy: "累進配当・DOEを先に", growth: "増配率(5年、記録が短ければ3年)が高い順", drop: "前回の株価から下がった順", new: "追加が新しい順", code: "コード順" }[watchSortMode];
     list.innerHTML = "";
     // 候補が増えても下の株主優待まで遠くならないよう、並べた順に10件だけ出す(追加した銘柄・試算中の銘柄は必ず出す)
     var more = document.getElementById("watchMore");
@@ -5736,7 +5737,9 @@
     head.className = "watch-row watch-head";
     // 優待込みで並べるときは、利回りの列を総合利回り(配当+優待)にする
     var showTotal = watchSortMode === "total" || watchSortMode === "perk";
-    head.innerHTML = '<span>銘柄</span><span>' + (showTotal ? "総合利回り" : "今の利回り") + '</span><span>目標の株価</span><span>あと</span>';
+    // 増配率で並べるときは、利回りの列を増配率(年率)にする
+    var showGrowth = watchSortMode === "growth";
+    head.innerHTML = '<span>銘柄</span><span>' + (showTotal ? "総合利回り" : showGrowth ? "増配率(年率)" : "今の利回り") + '</span><span>目標の株価</span><span>あと</span>';
     // 総合利回りの列: 大きく総合利回り、小さく配当だけの利回り(優待の金額が分からない・優待なしはそう書く)
     function totalCell(v) {
       var pi = PERK_INFO[String(v.w.code).toUpperCase()];
@@ -5758,7 +5761,6 @@
       var cut = !heldOf(v.w.code).length && forecastCut(v.w.code, v.fcast);
       var stk = dividendStreak(v.w.code);
       var ods = comparableDivs(v.w.code), g5 = cagr(ods, 5), gN = g5 !== null ? 5 : 3, gv = g5 !== null ? g5 : cagr(ods, 3);
-      var growthNote = gv !== null ? "増配率" + (gv >= 0 ? "+" : "−") + Math.abs(gv * 100).toFixed(1) + "%" : "";
       var streakNote = stk ? (stk.up > 0 ? stk.label : stk.kind === "down" ? "直近で減配" : stk.kind === "flat" ? "据え置き" : "") : "";
       // 配当方針(有報の配当政策): 累進配当・DOE。前の期にあって消えたものは注意として出す
       var frec = finRec(v.w.code), pol = frec && frec.pol || [], gone = frec && frec.polgone;
@@ -5766,14 +5768,15 @@
         (gone ? '<em class="wr-pol is-gone">' + escapeHtml(gone.t.join("・").replace("累進配当", "累進")) + 'の記載が消えた</em>' : "");
       // 2行目は大事なものだけ: 方針の札・連続増配・保有中。並べ方に合わせた値を1つだけ足す(詳しくは開いたときに)
       var sortNote = watchSortMode === "sector" ? v.sector + (v.secPct !== null ? " " + (v.secPct > 0 ? fmtPct(v.secPct) : "未保有") : "")
-        : watchSortMode === "growth" ? growthNote
         : watchSortMode === "drop" && priceChangeOf(v.w) !== null ? "前回比 " + signedPct(priceChangeOf(v.w)) : "";
       // 2行目の連続増配は短く(「・○期減配なし」は開いたときに)
       var line2 = [watchSortMode === "drop" ? sortNote : "", pol.length ? streakNote.split("・")[0] : streakNote, watchSortMode === "drop" ? "" : sortNote, v.heldShares > 0 ? "保有中" : ""].filter(Boolean);
       var gapTxt = v.gapPct === null ? (v.price > 0 ? "—" : "株価なし") : v.gapPct >= 0 ? "到達" : "−" + fmtPct(-v.gapPct);
       row.innerHTML = '<span class="wr-name"><b>' + escapeHtml((cut ? "⚠ " : "") + v.w.code + " " + v.name) + '</b>' +
         '<small class="wr-line2">' + polHtml + escapeHtml(line2.join(" ・ ")) + '</small></span>' +
-        (showTotal ? totalCell(v) :
+        (showTotal ? totalCell(v) : showGrowth ?
+        '<span class="wr-num' + (gv !== null && gv < 0 ? " is-neg" : "") + '">' + (gv !== null ? (gv >= 0 ? "+" : "−") + Math.abs(gv * 100).toFixed(1) + "%" : "—") +
+          '<small>' + (gv !== null ? gN + "年 ・ " : "") + "利回り " + (v.yieldNow !== null ? fmtPct(v.yieldNow, 2) : "—") + '</small></span>' :
         '<span class="wr-num">' + (v.yieldNow !== null ? fmtPct(v.yieldNow, 2) : "—") + '<small>目標 ' + (v.w.targetYield != null ? v.w.targetYield + "%" : "—") + '</small></span>') +
         '<span class="wr-num">' + (v.targetPrice ? fmtYen(v.targetPrice) : "—") + '<small>' + (v.price > 0 ? "今 " + fmtYen(v.price) : "") + '</small></span>' +
         '<span class="wr-gap' + (v.gapPct !== null && v.gapPct >= 0 ? " is-hit" : "") + '">' + gapTxt + '</span>';
