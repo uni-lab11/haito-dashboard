@@ -292,6 +292,7 @@
   .trend-pick .tp-why span { font-size: 11.5px; padding: 2px 8px; border-radius: 999px; background: var(--field); color: var(--text-2); }
   .trend-pick .tp-why span.good { background: var(--good-soft); color: var(--good); font-weight: 700; }
   .trend-pick .tp-buy { margin-top: 6px; font-size: 12px; color: var(--muted); }
+  .trend-pick .tp-sim .watch-actions { margin-top: 8px; }
   .trend-more-link { font: inherit; font-size: 12.5px; font-weight: 700; color: var(--accent); background: none; border: none; padding: 4px 0; cursor: pointer; }
   .trend-spark { flex: none; margin-left: auto; }
   .trend-spark rect { fill: var(--text-2); opacity: .3; }
@@ -7326,7 +7327,7 @@
         return '<div class="trend-pick"><div class="tp-h"><span class="tp-rank">' + (i + 1) + '</span><span class="tp-n">' + escapeHtml(shortStockName(p.x.name)) + ' <small>' + p.x.t.code + '</small></span>' +
           '<span class="trend-badge ' + TREND_LABEL[p.x.t.kind][1] + '">' + TREND_LABEL[p.x.t.kind][0] + '</span></div>' +
           '<div class="tp-why">' + p.why.map(function (w) { return '<span class="' + (w.c || "") + '">' + escapeHtml(w.t) + '</span>'; }).join("") + '</div>' +
-          '<div class="tp-buy">' + escapeHtml(p.nb.n >= 1 ? "毎月の積立額なら約" + p.nb.n + "株(年+" + fmtYen(p.nb.addDiv) + ")" : "1株" + fmtYen(p.nb.price) + "(積立額を超えます)") + '</div></div>';
+          '<div class="tp-buy">' + escapeHtml(p.nb.n >= 1 ? "毎月の積立額なら約" + p.nb.n + "株(年+" + fmtYen(p.nb.addDiv) + ")" : "1株" + fmtYen(p.nb.price) + "(積立額を超えます)") + '</div><div class="tp-sim"></div></div>';
       }).join("") + '</div><button type="button" class="trend-more-link" data-trend-go="nextbuy">「次に買うなら」で候補もまとめて見る ›</button>';
     }
     else if (heldRows.length) pickHtml = '<p class="trend-sec">勢いから見た買い増し候補<small>保有銘柄から</small></p><p class="ta-note" style="margin:0">今は出せる銘柄がありません(株価が入っていない・分散の上限に達している・勢いが落ちている、など)。</p>';
@@ -7363,6 +7364,29 @@
       '<li>勢いから見た買い増し候補: 「候補・優待」タブの「次に買うなら」の点数(利回り・増配率・分散の余裕・配当方針・チェックシート)に、増配の勢い(加速・直近も年4%以上)と利益の伸びの余裕を足した上位3つ。減配あり・鈍化・利益が追いついていない・赤字の年あり・要注意・分散の上限に達した銘柄は出しません。株価が入っている保有銘柄だけが対象です</li>' +
       '<li>利益との比べ: 有報の1株利益は5期分なので、古い2期の平均と新しい2期の平均(間は3年)で伸びを出し、1株配当も同じように比べます。配当の伸びが年5%以上速く配当性向が50%を超えると「利益が追いついていない」、利益の伸びが年3%以上速いと「利益の伸びに余裕」</li></ul></details>';
     body.innerHTML = html;
+    // 候補ごとに「買ったら?」の試算を付ける(「次に買うなら」と同じ試算。開いた状態は別に覚える)
+    Array.prototype.forEach.call(body.querySelectorAll(".trend-pick .tp-sim"), function (slot, i) {
+      var x = picks[i].nb;
+      var w = (state.watch || []).filter(function (q) { return q.code === x.code; })[0];
+      var v = watchView(w || { code: x.code });
+      v.w = Object.assign({}, v.w, { id: "__tr_" + x.code });
+      var act = document.createElement("div"); act.className = "watch-actions";
+      var sim = document.createElement("div"); sim.className = "watch-sim";
+      var btn = document.createElement("button"); btn.type = "button"; btn.className = "btn";
+      function paintSim() {
+        var open = watchSimOpen[v.w.id] !== undefined;
+        btn.textContent = open ? "試算を閉じる" : "買ったら?を試算";
+        sim.hidden = !open;
+        if (open) renderWatchSim(sim, v);
+      }
+      btn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        if (watchSimOpen[v.w.id] !== undefined) delete watchSimOpen[v.w.id]; else watchSimOpen[v.w.id] = Math.max(x.n, 1);
+        paintSim();
+      });
+      act.appendChild(btn); slot.appendChild(act); slot.appendChild(sim);
+      paintSim();
+    });
   }
   function renderMissingList() {
     renderPolicyNotice();
