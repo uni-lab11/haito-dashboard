@@ -6213,6 +6213,28 @@
     return ds[0] || null;
   }
 
+  // 優待の文(有報の「株主に対する特典」)から、優待の基準日の月を読む。読めない・3つ以上ならnull(配当の月で代わりに見る)
+  // 「毎年9月30日現在」「基準日 3月末日」「3月末日及び9月末日現在の株主名簿」など。継続保有の確認日(「連続して○回以上」)は弱い手がかりにする
+  var perkMonthCache = {};
+  function perkRecordMonths(text) {
+    var t = String(text || "").normalize("NFKC").replace(/\s+/g, "");
+    var DD = "\\d{1,2}月(?:末日?|(?:2[89]|3[01]|20|15|10)日)", SEP = "(?:[、・,と]|及び|および|並びに|ならびに)*";
+    var p1 = new RegExp("((?:" + DD + SEP + ")*" + DD + ")(?:現在|時点|を基準日|基準日|基準|の株主名簿|最終の株主名簿|における株主名簿|に株主名簿|の当社株主名簿|の最終株主名簿)", "g");
+    var p2 = /基準日[はを:()（]*(?:毎年)?((?:\d{1,2}月(?:末日?|\d{1,2}日)(?:[、・,と]|及び|および|並びに)*)+)/g;
+    var strong = {}, weak = {}, m;
+    function monthsIn(g) { return (g.match(/\d{1,2}(?=月)/g) || []).map(Number); }
+    while ((m = p1.exec(t))) {
+      var end = m.index + m[1].length, after = t.slice(end, end + 2);
+      var ctx = t.slice(Math.max(0, m.index - 40), m.index + m[0].length + 30);
+      var isStrong = (after === "現在" || after === "を基" || after === "基準") && !/継続|連続|回以上/.test(ctx);
+      monthsIn(m[1]).forEach(function (x) { (isStrong ? strong : weak)[x] = 1; });
+    }
+    while ((m = p2.exec(t))) monthsIn(m[1]).forEach(function (x) { strong[x] = 1; });
+    var pick = Object.keys(strong).length ? strong : weak;
+    var ms = Object.keys(pick).map(Number).filter(function (x) { return x >= 1 && x <= 12; }).sort(function (a, b) { return a - b; });
+    return ms.length && ms.length <= 2 ? ms : null;
+  }
+
   function perkComing() {
     var logs = Array.isArray(state.perks) ? state.perks : [];
     var today = todayIso(), nowM = new Date().getMonth() + 1;
@@ -6236,9 +6258,11 @@
       // 直近90日に受け取りを記録した銘柄は、次の回まで出さない
       var recent = logs.some(function (l) { return l.code === h.code && daysBetween(l.receivedAt, today) <= 90; });
       if (recent) return null;
-      var months = monthsOf(h).map(function (m) { return ((m - 1 + PERK_ARRIVAL_LAG) % 12) + 1; });
+      // 届く月: 優待の文から読めた基準日の月を優先し、読めなければ配当の権利確定月で代わりに見る
+      var rec = perkMonthCache[c], fromPerk = !!(rec && rec.length);
+      var months = (fromPerk ? rec : monthsOf(h)).map(function (m) { return ((m - 1 + PERK_ARRIVAL_LAG) % 12) + 1; });
       var next = months.length ? months.map(function (m) { return (m - nowM + 12) % 12; }).sort(function (a, b) { return a - b; })[0] : 99;
-      return { h: h, shares: g.shares, months: months, next: next, yen: g.perk || e.yen, manual: !!g.perk,
+      return { h: h, code: c, fromPerk: fromPerk, recMonths: fromPerk ? rec : null, shares: g.shares, months: months, next: next, yen: g.perk || e.yen, manual: !!g.perk,
         nextTier: nextTier ? { more: nextTier[0] - g.shares, yen: nextTier[1] } : null };
     }).filter(Boolean).sort(function (a, b) { return a.next - b.next; });
   }
@@ -6301,13 +6325,18 @@
         ? "直近の優待はすべて記録済みです。次の回が近づくとまた出します。"
         : "優待のある保有銘柄はありません(必要株数に届いていない銘柄は出していません)。") + '</li>';
     }
+    // まだ読んでいない銘柄の優待の文を読み、基準日の月が分かったら描き直す
+    var need = list.filter(function (x) { return perkMonthCache[x.code] === undefined; });
+    if (need.length) Promise.all(need.map(function (x) {
+      return loadPerkText(x.code).then(function (t) { perkMonthCache[x.code] = perkRecordMonths(t) || []; });
+    })).then(function () { if (need.some(function (x) { return perkMonthCache[x.code].length; })) renderPerks(); });
     list.forEach(function (x) {
       var li = document.createElement("li");
       var pn = document.createElement("span"); pn.className = "pn";
       pn.textContent = x.h.code + " " + String(x.h.name || nameFor(x.h.code)).normalize("NFKC");
       var pd = document.createElement("span"); pd.className = "pd";
       // 持っている株数での金額を出す(段階のある優待は、株数で変わるため)。次の段階も添える
-      pd.textContent = (x.months.length ? x.months.join("・") + "月ごろ" : "時期不明") + " ・ " + x.shares.toLocaleString("ja-JP") + "株で" +
+      pd.textContent = (x.months.length ? x.months.join("・") + "月ごろ" + (x.fromPerk ? "(優待の基準日 " + x.recMonths.join("・") + "月から)" : "(配当の月から推定)") : "時期不明") + " ・ " + x.shares.toLocaleString("ja-JP") + "株で" +
         (x.yen ? "年" + fmtYen(x.yen) + "相当" + (x.manual ? "(入力した額)" : "(目安)") : "金額は不明") +
         (x.nextTier && !x.manual ? " ・ あと" + x.nextTier.more.toLocaleString("ja-JP") + "株で年" + fmtYen(x.nextTier.yen) : "");
       var pa = document.createElement("span"); pa.className = "pa";
