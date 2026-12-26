@@ -790,19 +790,14 @@
   .change-table td { white-space: nowrap; }
   .change-table td.num { font-variant-numeric: tabular-nums; }
 
-  /* ---- 目標対比 ---- */
-  .goal-actual { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; }
-  .goal-actual .col h3 { font-size: 12px; color: var(--text-2); margin: 0 0 8px; font-weight: 700; }
-  .goal-actual .row { display: flex; align-items: baseline; gap: 8px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
-  .goal-actual .row:last-child { border-bottom: none; }
-  .goal-actual .row .k { color: var(--text-2); flex-shrink: 0; }
-  .goal-actual .row .lead { flex: 1; min-width: 8px; }
-  .goal-actual .row .v { font-weight: 700; flex-shrink: 0; font-variant-numeric: tabular-nums; }
-  .goal-actual .row input {
-    width: 112px; text-align: right; font-size: 13px; padding: 7px 10px; font-family: inherit;
-    border-radius: 9px; border: 1px solid transparent; background: var(--field); color: var(--text);
-    font-variant-numeric: tabular-nums;
-  }
+  /* ---- 目標と今(ホームの目標設定の下) ---- */
+  .goal-now { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; }
+  .goal-now h3 { font-size: 12px; color: var(--text-2); margin: 0 0 4px; font-weight: 700; }
+  .goal-now .row { display: flex; align-items: baseline; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 13px; flex-wrap: wrap; }
+  .goal-now .row:last-child { border-bottom: none; }
+  .goal-now .row .k { color: var(--text-2); flex: 1; min-width: 7em; }
+  .goal-now .row .v { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .goal-now .row .v small { font-weight: 400; color: var(--muted); margin-left: 4px; }
 
   /* ---- ガイドライン ---- */
   .badges { display: flex; flex-direction: column; gap: 8px; font-size: 12.5px; }
@@ -1029,8 +1024,6 @@
     .change-table td:first-child { font-weight: 700; }
     .change-table td:first-child::before { content: none; }
 
-    .goal-actual { grid-template-columns: 1fr; }
-    .goal-actual .col + .col { margin-top: 18px; }
     #yahooPasteArea, #divHistArea, #priceUpdateArea { font-size: 16px; }
     .detail-dialog .field input, .detail-dialog .field textarea { font-size: 16px; }
     .calendar-chart { height: 170px; gap: 3px; }
@@ -1287,9 +1280,8 @@
   #holdingsPanel, #watchPanel, [data-view="analysis"]:first-child { border-top: none; }
   /* 分析タブの中の3つの組(配当の健康・構成とバランス・目標)。選んだ組の項目だけ出す */
   body[data-tab="analysis"][data-ag="health"] [data-ag]:not([data-ag="health"]),
-  body[data-tab="analysis"][data-ag="balance"] [data-ag]:not([data-ag="balance"]),
-  body[data-tab="analysis"][data-ag="goal"] [data-ag]:not([data-ag="goal"]) { display: none !important; }
-  .ag-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0 0 14px; }
+  body[data-tab="analysis"][data-ag="balance"] [data-ag]:not([data-ag="balance"]) { display: none !important; }
+  .ag-tabs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin: 0 0 14px; }
   .ag-tabs .axis-tab { padding: 10px 2px; font-size: 13.5px; text-align: center; }
 
   /* 表の上位だけ見せる */
@@ -1498,6 +1490,7 @@
       </label>
       </div>
     </details>
+    <div class="goal-now" id="goalActual"></div>
   </section>
 
   <section class="panel" id="holdingsPanel" data-view="holdings">
@@ -10319,8 +10312,8 @@
     if (lead) lead.textContent = hit ? hit.lead : "";
   }
 
-  // 分析タブの組。開いている間だけ覚える(開き直したら「配当の健康」から)
-  var AG_LIST = [["health", "配当の健康"], ["balance", "構成とバランス"], ["goal", "目標"]];
+  // 分析タブの組(目標は2026-12にホームの目標設定へ移した)。開いている間だけ覚える(開き直したら「配当の健康」から)
+  var AG_LIST = [["health", "配当の健康"], ["balance", "構成とバランス"]];
   function setAGroup(g, quiet) {
     if (!AG_LIST.some(function (x) { return x[0] === g; })) g = "health";
     var changed = document.body.dataset.ag !== g;
@@ -10334,7 +10327,7 @@
     // 隠れていた図(構成のツリーマップなど)は幅が0で描かれているので、出してから描き直す
     if (changed && !quiet && document.body.dataset.tab === "analysis") renderDashboard();
   }
-  (function () { var g = null; try { g = sessionStorage.getItem("haitoAGroup"); } catch (e) {} document.body.dataset.ag = g || "health"; })();
+  (function () { var g = null; try { g = sessionStorage.getItem("haitoAGroup"); } catch (e) {} document.body.dataset.ag = g === "balance" ? "balance" : "health"; })();
   function dashboardTemplate() {
     return '' +
       '<div class="axis-tabs ag-tabs" id="agTabs" data-view="analysis" role="tablist" aria-label="分析の組">' + AG_LIST.map(function (g) {
@@ -10362,10 +10355,6 @@
       '<div class="panel" data-view="analysis" data-ag="balance">' +
       '  <h2><span class="chap">六</span>利回りと集中度 <span class="hint">利回りは取得価格ベース(簿価利回り)</span></h2>' +
       '  <div id="yieldBody"></div>' +
-      '</div>' +
-      '<div class="panel" data-view="analysis" data-ag="goal">' +
-      '  <h2><span class="chap">七</span>目標対比</h2>' +
-      '  <div class="goal-actual" id="goalActual"></div>' +
       '</div>' +
       '<div class="panel" data-view="home" id="simPanel" data-tv="' + trendView + '">' +
       '  <h2><span class="chap">八</span>配当の推移 <span class="hint">これまでは受け取った額、これからは試算</span></h2>' +
@@ -10511,27 +10500,17 @@
     var g = state.goals, acqGoal = goalAcqOf(g);
     var avgAcqGoal = g.stockCount > 0 ? acqGoal / g.stockCount : 0;
     var avgAcqActual = agg.stockCount > 0 ? agg.totalAcq / agg.stockCount : 0;
-    var yieldPre = agg.totalAcq > 0 ? (agg.totalDivPre / agg.totalAcq) * 100 : 0;
-    var yieldPost = agg.totalAcq > 0 ? (agg.totalDivPost / agg.totalAcq) * 100 : 0;
 
+    // ホームの「目標と今」: ホームの上の数字に無い2つ(必要な取得額・1銘柄あたりの平均取得額)だけ出す
     var ga = document.getElementById("goalActual");
-    ga.innerHTML =
-      '<div class="col"><h3>目標</h3>' +
-      gaRow("月間配当金", fmtYen(g.monthly)) +
-      gaRow("銘柄数", g.stockCount + "") +
-      gaRow("取得額(利回り" + fmtPct(goalYieldOf(g)) + ")", fmtYen(acqGoal)) +
-      gaRow("平均取得額", fmtYen(avgAcqGoal)) +
-      '</div>' +
-      '<div class="col"><h3>実績</h3>' +
-      gaRow("月間配当金", fmtYen(agg.totalDivPre / 12)) +
-      gaRow("銘柄数", agg.stockCount + "") +
-      gaRow("取得額", fmtYen(agg.totalAcq)) +
-      gaRow("平均取得額", fmtYen(avgAcqActual)) +
-      gaRow("年間配当金(税引前)", fmtYen(agg.totalDivPre)) +
-      gaRow("利回り(税引前)", fmtPct(yieldPre, 2)) +
-      gaRow("配当金(税引後)", fmtYen(agg.totalDivPost)) +
-      gaRow("利回り(税引後)", fmtPct(yieldPost, 2)) +
-      '</div>';
+    if (ga) {
+      var rest = acqGoal - agg.totalAcq;
+      ga.hidden = !(acqGoal > 0) && !(agg.totalAcq > 0);
+      ga.innerHTML = '<h3>目標と今</h3>' +
+        '<div class="row"><span class="k">取得額</span><span class="v">目標 ' + fmtYen(acqGoal) + ' / 今 ' + fmtYen(agg.totalAcq) +
+          (acqGoal > 0 ? '<small>' + (rest > 0 ? "あと" + fmtYen(rest) : "目標に届いています") + '</small>' : "") + '</span></div>' +
+        '<div class="row"><span class="k">1銘柄あたりの平均取得額</span><span class="v">目標 ' + (g.stockCount > 0 ? fmtYen(avgAcqGoal) : "−") + ' / 今 ' + (agg.stockCount > 0 ? fmtYen(avgAcqActual) : "−") + '</span></div>';
+    }
 
     // guideline badges
     var badges = document.getElementById("guideBadges");
@@ -10584,9 +10563,6 @@
     }
   }
 
-  function gaRow(k, v) {
-    return '<div class="row"><span class="k">' + k + '</span><span class="lead"></span><span class="v">' + v + '</span></div>';
-  }
   function addBadge(container, text, kind) {
     var span = document.createElement("span");
     span.className = "badge " + kind;
