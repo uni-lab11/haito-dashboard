@@ -6216,17 +6216,30 @@
   function perkComing() {
     var logs = Array.isArray(state.perks) ? state.perks : [];
     var today = todayIso(), nowM = new Date().getMonth() + 1;
-    return state.holdings.map(function (h) {
-      if (!h.code || h.excluded) return null;
-      var e = perkEstimate(h);
+    // 同じ銘柄を複数の口座(特定・NISAなど)で持っていれば、株数を足して1行にする(優待は合計の株数で決まることが多い)
+    var byCode = {}, order = [];
+    state.holdings.forEach(function (h) {
+      if (!h.code || h.excluded) return;
+      var c = String(h.code).trim().toUpperCase();
+      if (!byCode[c]) { byCode[c] = { h: h, shares: 0, perk: null }; order.push(c); }
+      byCode[c].shares += num(h.shares);
+      if (h.perk !== "" && h.perk != null && num(h.perk) > 0) byCode[c].perk = num(h.perk);
+    });
+    return order.map(function (c) {
+      var g = byCode[c], h = g.h;
+      var info = PERK_INFO[c];
+      var e = perkEstimate({ code: c, shares: g.shares });
       if (e.status !== "has") return null;
-      if (e.minShares && num(h.shares) < e.minShares) return null;
+      if (e.minShares && g.shares < e.minShares) return null;
+      // 次の段階(あと何株で、年いくらになるか)
+      var nextTier = Array.isArray(info) ? info.filter(function (t) { return t[0] > g.shares; })[0] : null;
       // 直近90日に受け取りを記録した銘柄は、次の回まで出さない
       var recent = logs.some(function (l) { return l.code === h.code && daysBetween(l.receivedAt, today) <= 90; });
       if (recent) return null;
       var months = monthsOf(h).map(function (m) { return ((m - 1 + PERK_ARRIVAL_LAG) % 12) + 1; });
       var next = months.length ? months.map(function (m) { return (m - nowM + 12) % 12; }).sort(function (a, b) { return a - b; })[0] : 99;
-      return { h: h, months: months, next: next, yen: num(h.perk) > 0 ? num(h.perk) : e.yen };
+      return { h: h, shares: g.shares, months: months, next: next, yen: g.perk || e.yen, manual: !!g.perk,
+        nextTier: nextTier ? { more: nextTier[0] - g.shares, yen: nextTier[1] } : null };
     }).filter(Boolean).sort(function (a, b) { return a.next - b.next; });
   }
 
@@ -6293,7 +6306,10 @@
       var pn = document.createElement("span"); pn.className = "pn";
       pn.textContent = x.h.code + " " + String(x.h.name || nameFor(x.h.code)).normalize("NFKC");
       var pd = document.createElement("span"); pd.className = "pd";
-      pd.textContent = (x.months.length ? x.months.join("・") + "月ごろ" : "時期不明") + (x.yen ? " ・ 年" + fmtYen(x.yen) + "相当(目安)" : "");
+      // 持っている株数での金額を出す(段階のある優待は、株数で変わるため)。次の段階も添える
+      pd.textContent = (x.months.length ? x.months.join("・") + "月ごろ" : "時期不明") + " ・ " + x.shares.toLocaleString("ja-JP") + "株で" +
+        (x.yen ? "年" + fmtYen(x.yen) + "相当" + (x.manual ? "(入力した額)" : "(目安)") : "金額は不明") +
+        (x.nextTier && !x.manual ? " ・ あと" + x.nextTier.more.toLocaleString("ja-JP") + "株で年" + fmtYen(x.nextTier.yen) : "");
       var pa = document.createElement("span"); pa.className = "pa";
       var got = document.createElement("button"); got.type = "button"; got.className = "primary"; got.textContent = "届いた";
       got.addEventListener("click", function () { openPerkDialog(x.h, x.yen && x.months.length ? Math.round(x.yen / x.months.length) : ""); });
