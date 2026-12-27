@@ -1890,7 +1890,7 @@
             <li>Googleスプレッドシートで新しい表を作る(1枚目のシートを使います)。</li>
             <li>「スプレッドシート用にコピー」を押し、表の<b>A1</b>を選んで貼り付ける。株価(B列)と判定(C列)が自動で入ります。</li>
             <li>メニューの「拡張機能」→「Apps Script」を開き(iPhoneはSafariで表を開き「デスクトップ用Webサイトを表示」にする)、中身を消して、下の「通知のスクリプトをコピー」で写したものを貼って保存する。</li>
-            <li>上の関数の選び欄で <b>setup</b> を選んで「実行」。Googleの許可の画面が出たら自分のアカウントで許可する(1回だけ)。</li>
+            <li>表を開き直し、上のメニューの「<b>HAITO</b>」→「<b>見張りを始める</b>」を押す。Googleの許可の画面が出たら自分のアカウントで許可する(1回だけ)。</li>
           </ol>
           <p class="hint">これで1時間ごとに表を見て、届いた銘柄だけをメールで知らせます(同じ銘柄は、目標より3%以上戻ってからまた下がったときに再び知らせます)。候補や目標利回りを変えたら、もう一度コピーしてA1に貼り直すだけです。表のA列とB列(コードと株価)を選んでコピーし、「表の株価を貼って更新」に貼れば、HAITOの候補の株価もまとめて新しくなります。</p>
           <button type="button" class="btn" id="watchScriptBtn">通知のスクリプトをコピー</button>
@@ -5952,11 +5952,31 @@
       });
     return rows.join("\n");
   }
+  // docs/watch-template/HAITO見張り.gs と同じ中身(見本の表に入れたスクリプト)。直すときは両方そろえる
   var WATCH_SHEET_SCRIPT = [
-    "// HAITO 買い増し候補の見張り。1時間ごとに1枚目のシートを見て、目標の株価以下になった銘柄を自分にメールで知らせる",
-    "// 列: A コード / B 今の株価(GOOGLEFINANCE) / D 目標の株価 / E 銘柄",
+    "// HAITO 買い増し候補の見張り(見本の表に入れておくスクリプト)",
+    "// 「見張り」シートを1時間ごとに見て、目標の株価以下になった銘柄を自分にメールで知らせます。",
+    "// 表もメールも、この表をコピーした人の Google アカウントの中だけで動きます。",
+    "// 列: A コード / B 今の株価(GOOGLEFINANCE) / C 判定 / D 目標の株価 / E 銘柄",
+    "",
+    "// 表を開いたときに、上のメニューに「HAITO」を出す",
+    "function onOpen() {",
+    "  SpreadsheetApp.getUi().createMenu('HAITO')",
+    "    .addItem('見張りを始める', 'startWatch')",
+    "    .addItem('今すぐ確かめる', 'checkNow')",
+    "    .addSeparator()",
+    "    .addItem('見張りを止める', 'stopWatch')",
+    "    .addToUi();",
+    "}",
+    "",
+    "function watchSheet_() {",
+    "  var ss = SpreadsheetApp.getActive();",
+    "  return ss.getSheetByName('見張り') || ss.getSheets()[0];",
+    "}",
+    "",
+    "// 目標の株価以下になった銘柄を探し、まだ知らせていなければメールする",
     "function checkHaito() {",
-    "  var rows = SpreadsheetApp.getActive().getSheets()[0].getDataRange().getValues();",
+    "  var rows = watchSheet_().getDataRange().getValues();",
     "  var props = PropertiesService.getScriptProperties();",
     "  var hits = [];",
     "  for (var i = 1; i < rows.length; i++) {",
@@ -5970,13 +5990,30 @@
     "    }",
     "  }",
     "  if (hits.length) MailApp.sendEmail(Session.getEffectiveUser().getEmail(), '買い増し候補が目標の株価に届きました',",
-    "    hits.join('\\n') + '\\n\\n減配の予想などをHAITOで確かめてから買いましょう。');",
+    "    hits.join('\\n') + '\\n\\n減配の予想などをHAITOで確かめてから買いましょう。\\nhttps://uni-lab11.github.io/haito-dashboard/');",
+    "  return hits.length;",
     "}",
-    "// 最初に1回だけ実行する: 1時間ごとの見張りを登録する",
-    "function setup() {",
+    "",
+    "// メニュー「見張りを始める」: 1時間ごとの見張りを登録して、すぐに1回確かめる",
+    "function startWatch() {",
     "  ScriptApp.getProjectTriggers().forEach(function (t) { ScriptApp.deleteTrigger(t); });",
     "  ScriptApp.newTrigger('checkHaito').timeBased().everyHours(1).create();",
-    "  checkHaito();",
+    "  var n = checkHaito();",
+    "  SpreadsheetApp.getUi().alert('見張りを始めました。1時間ごとに確かめて、目標の株価以下になった銘柄をメールで知らせます。' +",
+    "    (n ? '\\n今届いている銘柄が ' + n + ' 件あり、メールを送りました。' : ''));",
+    "}",
+    "",
+    "// 古い手順(Apps Script で setup を実行)と同じ動き",
+    "function setup() { startWatch(); }",
+    "",
+    "function checkNow() {",
+    "  var n = checkHaito();",
+    "  SpreadsheetApp.getUi().alert(n ? '目標に届いた銘柄が ' + n + ' 件あり、メールを送りました。' : '新しく目標に届いた銘柄はありません(前に知らせた銘柄は、目標より3%以上戻ってから再び下がると知らせます)。');",
+    "}",
+    "",
+    "function stopWatch() {",
+    "  ScriptApp.getProjectTriggers().forEach(function (t) { ScriptApp.deleteTrigger(t); });",
+    "  SpreadsheetApp.getUi().alert('見張りを止めました。また始めるときは、メニューの「見張りを始める」を押してください。');",
     "}"
   ].join("\n");
   document.getElementById("watchSheetBtn").addEventListener("click", function () {
@@ -5986,7 +6023,7 @@
     saveAlertSnap();
   });
   document.getElementById("watchScriptBtn").addEventListener("click", function () {
-    copyOut(WATCH_SHEET_SCRIPT, "通知のスクリプトをコピーしました。Apps Script に貼って保存し、setup を実行してください。");
+    copyOut(WATCH_SHEET_SCRIPT, "通知のスクリプトをコピーしました。Apps Script に貼って保存し、表を開き直してメニューの「HAITO」→「見張りを始める」を押してください。");
   });
   document.getElementById("watchPriceBtn").addEventListener("click", function () { openPriceUpdate(); });
   document.getElementById("watchCopyBtn").addEventListener("click", function () {
