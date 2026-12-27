@@ -507,6 +507,9 @@
   .watch-item.is-open > .watch-row { background: var(--field); border-radius: 10px; }
   .watch-detail { padding: 4px 0 14px; }
   .watch-copy { margin-top: 14px; }
+  .watch-alert-note { background: var(--warn-soft); color: var(--text); border-radius: 12px; padding: 10px 12px; font-size: 12.5px; line-height: 1.6; margin-bottom: 10px; }
+  .watch-alert-note b { color: var(--warn); }
+  .watch-copy .watch-sheet-how > summary { font-weight: 700; }
   .watch-copy .hint { font-size: 11.5px; color: var(--text-2); margin: 8px 0 0; line-height: 1.6; }
   .watch-copy-btns { display: flex; flex-wrap: wrap; gap: 8px; }
   .sheet-steps { margin: 8px 0 0; padding-left: 1.3em; font-size: 12.5px; line-height: 1.75; }
@@ -1873,9 +1876,10 @@
     <ul class="watch-list" id="watchList"></ul>
     <button type="button" class="btn watch-more" id="watchMore" hidden></button>
     <div class="watch-copy" id="watchCopyBox" hidden>
+      <div class="watch-alert-note" id="watchAlertNote" hidden></div>
       <p class="hint">候補の行を開いて「Yahoo!で開く」を押すと、Yahoo!ファイナンスの銘柄ページが開き、目標の株価がコピーされます。そこでポートフォリオに追加したり、株価アラートに貼り付けたりできます(証券会社のアプリのアラートでも同じ数字が使えます)。</p>
       <details class="paste-import watch-sheet-how">
-        <summary>おまけ: Googleスプレッドシートで株価を見張る</summary>
+        <summary>📣 目標の利回りになったらメールで知らせる(Googleスプレッドシート・無料)</summary>
         <div class="paste-import-body">
           <div class="watch-copy-btns">
             <button type="button" class="btn" id="watchSheetBtn">スプレッドシート用にコピー</button>
@@ -5726,6 +5730,7 @@
       more.textContent = hiddenN > 0 ? "残り" + hiddenN + "件を表示" : WATCH_SHOW + "件だけの表示にもどす";
     }
     document.getElementById("watchCopyBox").hidden = !items.length;
+    renderWatchAlertNote();
     if (items.length === 0) {
       var p = document.createElement("p");
       p.className = "watch-empty";
@@ -5887,6 +5892,32 @@
     justAddedWatch = null;
   }
 
+  // 見張り(スプレッドシート・証券アプリのアラート)に入れた目標の株価を覚えておき、配当予想や目標利回りが変わってずれたら知らせる
+  function watchTargets() {
+    var t = {};
+    (Array.isArray(state.watch) ? state.watch : []).map(watchView).forEach(function (v) { if (v.targetPrice > 0) t[v.w.code] = Math.floor(v.targetPrice); });
+    return t;
+  }
+  function saveAlertSnap() { state.watchAlertSnap = { date: todayIso(), t: watchTargets() }; save(); renderWatchAlertNote(); }
+  function renderWatchAlertNote() {
+    var box = document.getElementById("watchAlertNote");
+    if (!box) return;
+    var snap = state.watchAlertSnap, diffs = [];
+    if (snap && snap.t) {
+      var now = watchTargets();
+      Object.keys(now).forEach(function (c) {
+        var w = (state.watch || []).filter(function (x) { return x.code === c; })[0];
+        var nm = w ? shortStockName(watchView(w).name) : c;
+        if (snap.t[c] === undefined) diffs.push(c + " " + nm + "(新しく追加 " + now[c].toLocaleString("ja-JP") + "円)");
+        else if (snap.t[c] !== now[c]) diffs.push(c + " " + nm + " " + snap.t[c].toLocaleString("ja-JP") + "円 → <b>" + now[c].toLocaleString("ja-JP") + "円</b>");
+      });
+    }
+    box.hidden = !diffs.length;
+    if (diffs.length) box.innerHTML = "見張りに入れた" + (snap.date ? "(" + snap.date.slice(5).replace("-", "/") + ")" : "") + "あとで、目標の株価が変わった・増えた銘柄があります。配当予想や目標利回りが変わったためです。スプレッドシートは表をコピーし直してA1に貼り直し、証券アプリのアラートは入れ直してください。<br>" +
+      diffs.map(escapeHtmlKeepB).join("<br>");
+  }
+  function escapeHtmlKeepB(t) { return escapeHtml(t).replace(/&lt;b&gt;/g, "<b>").replace(/&lt;\/b&gt;/g, "</b>"); }
+
   // 株価アラートに入れる用の一覧。株価は自動で取れないので、通知は証券会社のアプリに任せる
   function watchAlertText() {
     return (Array.isArray(state.watch) ? state.watch : []).map(watchView)
@@ -5952,6 +5983,7 @@
     var n = (state.watch || []).length;
     if (!n) { showToast("候補がありません。"); return; }
     copyOut(watchSheetText(), n + "銘柄の表をコピーしました。スプレッドシートのA1に貼り付けてください。");
+    saveAlertSnap();
   });
   document.getElementById("watchScriptBtn").addEventListener("click", function () {
     copyOut(WATCH_SHEET_SCRIPT, "通知のスクリプトをコピーしました。Apps Script に貼って保存し、setup を実行してください。");
@@ -5962,6 +5994,7 @@
     if (!text) { showToast("目標の株価が出ている候補がありません。"); return; }
     var n = text.split("\n").length;
     function done() { showToast(n + "銘柄の目標の株価をコピーしました。証券会社のアプリの株価アラートに入れてください。"); }
+    saveAlertSnap();
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () { window.prompt("コピーしてください", text); });
     else window.prompt("コピーしてください", text);
   });
