@@ -512,9 +512,6 @@
   .watch-copy .watch-sheet-how > summary { font-weight: 700; }
   .sheet-steps li { margin-bottom: 10px; }
   .sheet-steps .btn { margin: 4px 0; }
-  a.sheet-tpl { display: inline-block; text-decoration: none; font-size: 13.5px; font-weight: 700; padding: 11px 18px; border-radius: 999px; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); }
-  .sheet-diy { margin-top: 10px; font-size: 12px; }
-  .sheet-diy > summary { cursor: pointer; color: var(--text-2); }
   .watch-copy .hint { font-size: 11.5px; color: var(--text-2); margin: 8px 0 0; line-height: 1.6; }
   .watch-copy-btns { display: flex; flex-wrap: wrap; gap: 8px; }
   .sheet-steps { margin: 8px 0 0; padding-left: 1.3em; font-size: 12.5px; line-height: 1.75; }
@@ -1882,26 +1879,17 @@
     <button type="button" class="btn watch-more" id="watchMore" hidden></button>
     <div class="watch-copy" id="watchCopyBox" hidden>
       <div class="watch-alert-note" id="watchAlertNote" hidden></div>
-      <p class="hint">候補の行を開いて「Yahoo!で開く」を押すと、Yahoo!ファイナンスの銘柄ページが開き、目標の株価がコピーされます。そこでポートフォリオに追加したり、株価アラートに貼り付けたりできます(証券会社のアプリのアラートでも同じ数字が使えます)。</p>
       <details class="paste-import watch-sheet-how">
-        <summary>📣 目標の利回りになったらメールで知らせる(Googleスプレッドシート・無料)</summary>
+        <summary>📣 目標の利回りになったら通知を受け取る(株価アラート・無料)</summary>
         <div class="paste-import-body">
-          <p class="hint">自分のGoogleアカウントのスプレッドシートで、Googleの株価(GOOGLEFINANCE・数分〜20分遅れ)を使って候補を見張り、目標の株価以下になったら自分にメールが届きます。表も通知も自分のアカウントの中だけで動きます。</p>
+          <p class="hint">HAITO は株価を取りに行かないので、通知は Yahoo!ファイナンスや証券会社のアプリの「株価アラート」に任せます。目標の株価以下になると、スマホに通知が届きます。</p>
           <ol class="sheet-steps">
-            <li><a class="btn primary sheet-tpl" href="https://docs.google.com/spreadsheets/d/1iC8djMWT502Ck-K5cE24HbYo88xFDlI6scDLXAoU1n4/copy" target="_blank" rel="noopener noreferrer">見本の表をコピー ↗</a><br>Googleの画面で「<b>コピーを作成</b>」を押す。自分のGoogleドライブに、見張りの仕組み入りの表ができます(最初の1回だけ)。</li>
-            <li><button type="button" class="btn" id="watchSheetBtn">スプレッドシート用にコピー</button><br>自分の表の下のタブ「<b>見張り</b>」を開き、いちばん左上(<b>A1</b>)を選んで貼り付ける。株価と判定が自動で入ります。</li>
-            <li>パソコンのブラウザで、表の上のメニュー「<b>HAITO</b>」→「<b>見張りを始める</b>」を押す。Googleの確認画面が出たら、自分のアカウントで許可する(最初の1回だけ)。</li>
+            <li>候補の行を押して開き、「<b>Yahoo!で開く</b>」を押す。Yahoo!ファイナンスの銘柄ページが開き、目標の株価がコピーされます。</li>
+            <li>Yahoo!ファイナンス(アプリがおすすめ。Yahoo! JAPAN ID でログイン)の銘柄ページで、🔔(アラート)→「<b>株価</b>」を「<b>以下</b>」にして、コピーした数字を貼り付けて保存する。</li>
+            <li>証券会社のアプリのアラートでも同じ数字が使えます。下の「目標の株価を文章でコピー」で、候補をまとめて写せます。</li>
           </ol>
-          <p class="hint">これで1時間ごとに表を見て、届いた銘柄だけをメールで知らせます(同じ銘柄は、目標より3%以上戻ってからまた下がったときに再び知らせます)。候補や目標利回りを変えたら、2.だけやり直して A1 に貼り直します。</p>
-          <p class="hint">GOOGLEFINANCEで株価が出ない銘柄(英字入りのコードなど)は株価が空になり、通知されません。表のA列とB列(コードと株価)を選んでコピーし、下の「表の株価を貼って更新」に貼れば、HAITOの候補の株価もまとめて新しくなります。</p>
-          <div class="watch-copy-btns">
-            <button type="button" class="btn" id="watchPriceBtn">表の株価を貼って更新</button>
-          </div>
-          <details class="sheet-diy">
-            <summary>見本を使わずに自分で作るとき</summary>
-            <p class="hint">新しい表を作り、2.のとおり A1 に貼る → メニュー「拡張機能」→「Apps Script」に、下のボタンで写したスクリプトを貼って保存 → 表を開き直して 3.。</p>
-            <button type="button" class="btn" id="watchScriptBtn">通知のスクリプトをコピー</button>
-          </details>
+          <p class="hint">配当予想や目標利回りが変わると、目標の株価も変わります。アラートに入れたあとで変わった銘柄は、この欄の上に「入れ直してください」と出ます。</p>
+          <p class="hint">Google スプレッドシートの株価(GOOGLEFINANCE)は、日本の個別株に対応していないため使えません。</p>
         </div>
       </details>
       <button type="button" class="linkish" id="watchCopyBtn">目標の株価を文章でコピー(証券アプリの株価アラート用)</button>
@@ -5879,6 +5867,7 @@
       cpBtn.textContent = "Yahoo!で開く ↗" + (tpNum ? "(目標の株価 " + Number(tpNum).toLocaleString("ja-JP") + " をコピー)" : "");
       cpBtn.addEventListener("click", function () {
         if (tpNum && navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(tpNum).catch(function () {});
+        if (tpNum) noteAlertSet(v.w.code, Number(tpNum));
       });
       act.appendChild(simBtn); act.appendChild(cpBtn); act.appendChild(ir); act.appendChild(del);
       li.appendChild(act);
@@ -5905,7 +5894,13 @@
     (Array.isArray(state.watch) ? state.watch : []).map(watchView).forEach(function (v) { if (v.targetPrice > 0) t[v.w.code] = Math.floor(v.targetPrice); });
     return t;
   }
-  function saveAlertSnap() { state.watchAlertSnap = { date: todayIso(), t: watchTargets() }; save(); renderWatchAlertNote(); }
+  function saveAlertSnap() { state.watchAlertSnap = { date: todayIso(), t: watchTargets(), full: true }; save(); renderWatchAlertNote(); }
+  // 「Yahoo!で開く」で1銘柄ずつ入れたときは、その銘柄だけ覚える(ほかの銘柄を「新しく追加」とは言わない)
+  function noteAlertSet(code, price) {
+    var snap = state.watchAlertSnap && state.watchAlertSnap.t ? state.watchAlertSnap : { t: {}, full: false };
+    snap.t[code] = price; snap.date = todayIso();
+    state.watchAlertSnap = snap; save(); renderWatchAlertNote();
+  }
   function renderWatchAlertNote() {
     var box = document.getElementById("watchAlertNote");
     if (!box) return;
@@ -5915,12 +5910,12 @@
       Object.keys(now).forEach(function (c) {
         var w = (state.watch || []).filter(function (x) { return x.code === c; })[0];
         var nm = w ? shortStockName(watchView(w).name) : c;
-        if (snap.t[c] === undefined) diffs.push(c + " " + nm + "(新しく追加 " + now[c].toLocaleString("ja-JP") + "円)");
+        if (snap.t[c] === undefined) { if (snap.full) diffs.push(c + " " + nm + "(新しく追加 " + now[c].toLocaleString("ja-JP") + "円)"); }
         else if (snap.t[c] !== now[c]) diffs.push(c + " " + nm + " " + snap.t[c].toLocaleString("ja-JP") + "円 → <b>" + now[c].toLocaleString("ja-JP") + "円</b>");
       });
     }
     box.hidden = !diffs.length;
-    if (diffs.length) box.innerHTML = "見張りに入れた" + (snap.date ? "(" + snap.date.slice(5).replace("-", "/") + ")" : "") + "あとで、目標の株価が変わった・増えた銘柄があります。配当予想や目標利回りが変わったためです。スプレッドシートは表をコピーし直してA1に貼り直し、証券アプリのアラートは入れ直してください。<br>" +
+    if (diffs.length) box.innerHTML = "アラートに入れた" + (snap.date ? "(" + snap.date.slice(5).replace("-", "/") + ")" : "") + "あとで、目標の株価が変わった・増えた銘柄があります。配当予想や目標利回りが変わったためです。Yahoo!・証券アプリのアラートの株価を入れ直してください(入れ直したら「Yahoo!で開く」か「目標の株価を文章でコピー」を押すと、このお知らせが消えます)。<br>" +
       diffs.map(escapeHtmlKeepB).join("<br>");
   }
   function escapeHtmlKeepB(t) { return escapeHtml(t).replace(/&lt;b&gt;/g, "<b>").replace(/&lt;\/b&gt;/g, "</b>"); }
@@ -5938,101 +5933,6 @@
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { showToast(msg); }, function () { window.prompt("コピーしてください", text); });
     else window.prompt("コピーしてください", text);
   }
-  // Googleスプレッドシートの A1 に貼る表(タブ区切り)。B列の株価は GOOGLEFINANCE で表の中で取る(このアプリは株価を取りに行かない)。
-  // A:B を写して「表の株価を貼って更新」に貼れば、候補の株価をまとめて入れ直せる
-  function watchSheetText() {
-    var rows = [["コード", "今の株価", "判定", "目標の株価", "銘柄", "目標利回り(%)", "1株配当", "今の利回り"].join("\t")];
-    (Array.isArray(state.watch) ? state.watch : []).map(watchView)
-      .sort(function (a, b) { return String(a.w.code) < String(b.w.code) ? -1 : 1; })
-      .forEach(function (v, i) {
-        var r = i + 2;
-        rows.push([
-          v.w.code,
-          '=IFERROR(GOOGLEFINANCE("TYO:"&A' + r + ',"price"),"")',
-          '=IF(OR(B' + r + '="",D' + r + '=""),"",IF(B' + r + '<=D' + r + ',"到達","あと"&TEXT(1-D' + r + '/B' + r + ',"0.0%")))',
-          v.targetPrice > 0 ? Math.floor(v.targetPrice) : "",
-          v.name,
-          v.w.targetYield != null ? v.w.targetYield : "",
-          v.div > 0 ? v.div : "",
-          '=IF(OR(B' + r + '="",G' + r + '=""),"",TEXT(G' + r + '/B' + r + ',"0.00%"))'
-        ].join("\t"));
-      });
-    return rows.join("\n");
-  }
-  // docs/watch-template/HAITO見張り.gs と同じ中身(見本の表に入れたスクリプト)。直すときは両方そろえる
-  var WATCH_SHEET_SCRIPT = [
-    "// HAITO 買い増し候補の見張り(見本の表に入れておくスクリプト)",
-    "// 「見張り」シートを1時間ごとに見て、目標の株価以下になった銘柄を自分にメールで知らせます。",
-    "// 表もメールも、この表をコピーした人の Google アカウントの中だけで動きます。",
-    "// 列: A コード / B 今の株価(GOOGLEFINANCE) / C 判定 / D 目標の株価 / E 銘柄",
-    "",
-    "// 表を開いたときに、上のメニューに「HAITO」を出す",
-    "function onOpen() {",
-    "  SpreadsheetApp.getUi().createMenu('HAITO')",
-    "    .addItem('見張りを始める', 'startWatch')",
-    "    .addItem('今すぐ確かめる', 'checkNow')",
-    "    .addSeparator()",
-    "    .addItem('見張りを止める', 'stopWatch')",
-    "    .addToUi();",
-    "}",
-    "",
-    "function watchSheet_() {",
-    "  var ss = SpreadsheetApp.getActive();",
-    "  return ss.getSheetByName('見張り') || ss.getSheets()[0];",
-    "}",
-    "",
-    "// 目標の株価以下になった銘柄を探し、まだ知らせていなければメールする",
-    "function checkHaito() {",
-    "  var rows = watchSheet_().getDataRange().getValues();",
-    "  var props = PropertiesService.getScriptProperties();",
-    "  var hits = [];",
-    "  for (var i = 1; i < rows.length; i++) {",
-    "    var code = String(rows[i][0]).trim(), price = Number(rows[i][1]), target = Number(rows[i][3]);",
-    "    if (!code || !(price > 0) || !(target > 0)) continue;",
-    "    var key = code + '@' + target;",
-    "    if (price <= target) {",
-    "      if (!props.getProperty(key)) { hits.push(code + ' ' + rows[i][4] + '  株価 ' + price + '円(目標 ' + target + '円以下)'); props.setProperty(key, '1'); }",
-    "    } else if (price > target * 1.03) {",
-    "      props.deleteProperty(key);  // 目標より3%以上戻ったら、次に下がったときにまた知らせる",
-    "    }",
-    "  }",
-    "  if (hits.length) MailApp.sendEmail(Session.getEffectiveUser().getEmail(), '買い増し候補が目標の株価に届きました',",
-    "    hits.join('\\n') + '\\n\\n減配の予想などをHAITOで確かめてから買いましょう。\\nhttps://uni-lab11.github.io/haito-dashboard/');",
-    "  return hits.length;",
-    "}",
-    "",
-    "// メニュー「見張りを始める」: 1時間ごとの見張りを登録して、すぐに1回確かめる",
-    "function startWatch() {",
-    "  ScriptApp.getProjectTriggers().forEach(function (t) { ScriptApp.deleteTrigger(t); });",
-    "  ScriptApp.newTrigger('checkHaito').timeBased().everyHours(1).create();",
-    "  var n = checkHaito();",
-    "  SpreadsheetApp.getUi().alert('見張りを始めました。1時間ごとに確かめて、目標の株価以下になった銘柄をメールで知らせます。' +",
-    "    (n ? '\\n今届いている銘柄が ' + n + ' 件あり、メールを送りました。' : ''));",
-    "}",
-    "",
-    "// 古い手順(Apps Script で setup を実行)と同じ動き",
-    "function setup() { startWatch(); }",
-    "",
-    "function checkNow() {",
-    "  var n = checkHaito();",
-    "  SpreadsheetApp.getUi().alert(n ? '目標に届いた銘柄が ' + n + ' 件あり、メールを送りました。' : '新しく目標に届いた銘柄はありません(前に知らせた銘柄は、目標より3%以上戻ってから再び下がると知らせます)。');",
-    "}",
-    "",
-    "function stopWatch() {",
-    "  ScriptApp.getProjectTriggers().forEach(function (t) { ScriptApp.deleteTrigger(t); });",
-    "  SpreadsheetApp.getUi().alert('見張りを止めました。また始めるときは、メニューの「見張りを始める」を押してください。');",
-    "}"
-  ].join("\n");
-  document.getElementById("watchSheetBtn").addEventListener("click", function () {
-    var n = (state.watch || []).length;
-    if (!n) { showToast("候補がありません。"); return; }
-    copyOut(watchSheetText(), n + "銘柄の表をコピーしました。スプレッドシートのA1に貼り付けてください。");
-    saveAlertSnap();
-  });
-  document.getElementById("watchScriptBtn").addEventListener("click", function () {
-    copyOut(WATCH_SHEET_SCRIPT, "通知のスクリプトをコピーしました。Apps Script に貼って保存し、表を開き直してメニューの「HAITO」→「見張りを始める」を押してください。");
-  });
-  document.getElementById("watchPriceBtn").addEventListener("click", function () { openPriceUpdate(); });
   document.getElementById("watchCopyBtn").addEventListener("click", function () {
     var text = watchAlertText();
     if (!text) { showToast("目標の株価が出ている候補がありません。"); return; }
